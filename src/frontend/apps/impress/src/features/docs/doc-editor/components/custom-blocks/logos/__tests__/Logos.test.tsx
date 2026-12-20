@@ -1,0 +1,122 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, test } from 'vitest';
+
+import { AppWrapper } from '@/tests/utils';
+
+import { LogosDisplay } from '../LogosDisplay';
+import { logosAsParagraph } from '../export';
+import {
+  Logo,
+  copiesToFill,
+  moveLogo,
+  nameFromFile,
+  normalizeLink,
+  parseLogos,
+  serializeLogos,
+} from '../model';
+
+const ACME: Logo = {
+  src: 'https://cdn.example.org/acme.svg',
+  name: 'Acme',
+  href: 'https://acme.example.org',
+};
+const GLOBEX: Logo = {
+  src: 'https://cdn.example.org/globex.png',
+  name: 'Globex',
+  href: '',
+};
+
+describe('the logos of a block', () => {
+  test('come back as they were kept', () => {
+    expect(parseLogos(serializeLogos([ACME, GLOBEX]))).toEqual([ACME, GLOBEX]);
+  });
+
+  test('leave out what is broken or unsafe', () => {
+    expect(parseLogos('not json')).toEqual([]);
+    expect(parseLogos('{"src":"x"}')).toEqual([]);
+    expect(
+      parseLogos(
+        JSON.stringify([
+          { src: 'javascript:alert(1)', name: 'Bad' },
+          { src: ACME.src, name: 'Acme', href: 'javascript:alert(1)' },
+          null,
+        ]),
+      ),
+    ).toEqual([{ src: ACME.src, name: 'Acme', href: '' }]);
+  });
+
+  test('are named after their file and moved one place at a time', () => {
+    expect(nameFromFile('acme-logo_final.svg')).toBe('acme logo final');
+    expect(moveLogo([ACME, GLOBEX], 1, -1)).toEqual([GLOBEX, ACME]);
+    expect(moveLogo([ACME, GLOBEX], 0, -1)).toEqual([ACME, GLOBEX]);
+  });
+
+  test('link to typed addresses made whole', () => {
+    expect(normalizeLink('example.org')).toBe('https://example.org');
+    expect(normalizeLink('example.org:8080/a.svg')).toBe(
+      'https://example.org:8080/a.svg',
+    );
+    expect(normalizeLink('javascript:alert(1)')).toBe('');
+    expect(normalizeLink('  ')).toBe('');
+  });
+
+  test('repeat enough to fill the scrolling strip', () => {
+    expect(copiesToFill(1000, 300)).toBe(5);
+    expect(copiesToFill(300, 1000)).toBe(2);
+    expect(copiesToFill(300, 0)).toBe(2);
+  });
+
+  test('are their names in the exports', () => {
+    const paragraph = logosAsParagraph({
+      id: 'b1',
+      props: { logos: serializeLogos([ACME, GLOBEX]) },
+    });
+    expect(paragraph.type).toBe('paragraph');
+    expect(paragraph.content).toEqual([
+      {
+        type: 'link',
+        href: ACME.href,
+        content: [{ type: 'text', text: 'Acme', styles: {} }],
+      },
+      { type: 'text', text: ' · ', styles: {} },
+      { type: 'text', text: 'Globex', styles: {} },
+    ]);
+  });
+});
+
+describe('the logos shown', () => {
+  test('standing still, each named once, linked when it has a link', () => {
+    render(
+      <LogosDisplay
+        logos={[ACME, GLOBEX]}
+        display="static"
+        speed="slow"
+        size="medium"
+        grayscale={false}
+      />,
+      { wrapper: AppWrapper },
+    );
+    expect(screen.getByTestId('logos-static')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Acme' })).toBeInTheDocument();
+    expect(screen.getByRole('link')).toHaveAttribute('href', ACME.href);
+    expect(screen.getByRole('link')).toHaveAttribute('target', '_blank');
+  });
+
+  test('scrolling, their copies hidden from screen readers and Tab', () => {
+    render(
+      <LogosDisplay
+        logos={[ACME, GLOBEX]}
+        display="scroll"
+        speed="slow"
+        size="medium"
+        grayscale
+      />,
+      { wrapper: AppWrapper },
+    );
+    expect(screen.getByTestId('logos-scroll')).toBeInTheDocument();
+    expect(screen.getAllByTestId('logos-item').length).toBeGreaterThan(2);
+    // only the first row is read out and reached
+    expect(screen.getAllByRole('img', { name: 'Acme' })).toHaveLength(1);
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+  });
+});

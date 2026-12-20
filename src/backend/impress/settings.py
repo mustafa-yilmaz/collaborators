@@ -892,6 +892,13 @@ class Base(Configuration):
         environ_prefix=None,
     )
     # What a wiki's own domain is pointed at (a CNAME record)
+    # Collaborators: how long, in seconds, the copy of a page shown to people
+    # who are not signed in is kept before it is read again (core.block_visibility)
+    COLLABORATORS_VISIBLE_CONTENT_CACHE = values.PositiveIntegerValue(
+        10,
+        environ_name="COLLABORATORS_VISIBLE_CONTENT_CACHE",
+        environ_prefix=None,
+    )
     COLLABORATORS_WIKI_DOMAIN_TARGET = values.Value(
         "wikis.collaborators.community",
         environ_name="COLLABORATORS_WIKI_DOMAIN_TARGET",

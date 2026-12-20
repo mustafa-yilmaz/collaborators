@@ -36,6 +36,13 @@ def collaboration_server():
         ),
         mock.patch.object(wiki_tasks, "yjs_to_text", lambda update: update.decode()),
         mock.patch.object(publishing, "yjs_to_text", lambda update: update.decode()),
+        # the contents here are plain text, with no block to leave out
+        mock.patch(
+            "core.block_visibility.for_audience", lambda update, _audience: update
+        ),
+        mock.patch(
+            "core.block_visibility.filter_update", lambda update, _audience: update
+        ),
     ):
         yield
 

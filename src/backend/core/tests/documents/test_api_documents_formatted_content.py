@@ -212,10 +212,11 @@ def test_api_documents_formatted_content_from_collaboration_server(
     mock_content.return_value = {"some": "data"}
     # what the collaboration server holds, edited since Django last saw it
     mock_yhub.return_value.get_ydoc.return_value = b"\x01\x02edited update"
+    # signed in: the update is converted as it is, without being read here
+    client = APIClient()
+    client.force_login(factories.UserFactory())
 
-    response = APIClient().get(
-        f"/api/v1.0/documents/{document.id!s}/formatted-content/"
-    )
+    response = client.get(f"/api/v1.0/documents/{document.id!s}/formatted-content/")
 
     assert response.status_code == status.HTTP_200_OK
     mock_yhub.return_value.get_ydoc.assert_called_once_with(document)

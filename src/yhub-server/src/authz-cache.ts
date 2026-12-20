@@ -252,6 +252,7 @@ export const cachedAbilities = async (
         retrieve: doc.abilities?.retrieve,
         update: doc.abilities?.update,
         versions_list: doc.abilities?.versions_list,
+        content_live: doc.abilities?.content_live,
       };
     },
   );

@@ -12,7 +12,7 @@ from logging import getLogger
 from django.db import transaction
 from django.utils import timezone
 
-from core import models
+from core import block_visibility, models
 from core.services.yhub_services import YHubError, YHubService
 from core.utils.yjs import yjs_to_text
 
@@ -28,7 +28,13 @@ def refresh_text(document):
     except YHubError as err:
         logger.warning("No text for document %s: %s", document.pk, err)
         return None
-    text = yjs_to_text(update) if update else ""
+    # Collaborators: the text is searched by people who are not signed in
+    # too (published wikis), so it never holds a signed-in-only block
+    text = (
+        yjs_to_text(block_visibility.for_audience(update, block_visibility.PUBLIC))
+        if update
+        else ""
+    )
     now = timezone.now()
     models.Document.objects.filter(pk=document.pk).update(
         text_content=text, text_updated_at=now

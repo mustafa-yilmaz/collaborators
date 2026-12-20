@@ -87,6 +87,9 @@ export interface Doc {
     children_create: boolean;
     children_list: boolean;
     collaboration_auth: boolean;
+    // Collaborators: false when the live document is not handed over (see
+    // doc-editor/components/BlockVisibility)
+    content_live?: boolean;
     comment: boolean;
     content_patch: boolean;
     content_retrieve: boolean;
@@ -94,6 +97,7 @@ export interface Doc {
     duplicate: boolean;
     favorite: boolean;
     formatted_content: boolean;
+    visible_content?: boolean;
     invite_owner: boolean;
     leave: boolean;
     link_configuration: boolean;

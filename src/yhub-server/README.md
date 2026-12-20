@@ -108,6 +108,13 @@ hides, so they stay in-cluster on their own.
 
 ### Access control
 
+Collaborators: a caller the backend answers `content_live: false` about (a
+reader who is not signed in, see `core/block_visibility.py`) is refused the
+document on every route, as if they could not read it (`mayOpenLiveDocument`
+in `src/permissions.ts`). They read a copy of the page from the backend's
+`documents/{id}/visible-content/` instead, without the blocks kept for
+signed-in people. A verdict without the key keeps the old rule.
+
 yhub 0.8 replaced the `'r' | 'rw' | null` access vocabulary with **permission
 objects**: the auth plugin answers, per facet, what a subject may do with one
 document, and yhub enforces every facet itself — on the websocket and on the

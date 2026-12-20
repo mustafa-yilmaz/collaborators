@@ -17,7 +17,10 @@ import {
 import { Title } from '@/components/Title';
 import { useConfig } from '@/core';
 import { BlockNoteReader } from '@/docs/doc-editor/components/BlockNoteEditor';
-import { DocCoreEditor } from '@/docs/doc-editor/components/DocEditor';
+import {
+  DocCoreEditor,
+  isLiveContent,
+} from '@/docs/doc-editor/components/DocEditor';
 import { useCollaboration } from '@/docs/doc-editor/hook/useCollaboration';
 import {
   Doc,
@@ -292,7 +295,8 @@ const WikiNav = ({ wiki, currentId }: { wiki: Wiki; currentId: string }) => {
 
 /** A wiki page, read-only, as its collaboration document holds it. */
 const WikiDocReader = ({ doc }: { doc: Doc }) => {
-  useCollaboration(doc.id, true);
+  // Collaborators: readers not signed in read a copy (see BlockVisibility)
+  useCollaboration(isLiveContent(doc) ? doc.id : '', true);
   const { setCurrentDoc } = useDocStore();
   const { untitledDocument } = useTrans();
   const { relativeDate } = useDate();

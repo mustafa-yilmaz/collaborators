@@ -17,6 +17,7 @@ import { Box } from '@/components/Box';
 import { Icon } from '@/components/Icon';
 import { Text } from '@/components/Text';
 import { useConfig } from '@/core/config/api';
+import { useVisibilityPreviewStore } from '@/docs/doc-editor/components/BlockVisibility/useVisibleContentStore';
 import { useEditorStore } from '@/docs/doc-editor/stores/useEditorStore';
 import { getWordCount } from '@/docs/doc-editor/utils';
 import { printDocumentWithStyles } from '@/docs/doc-export/utils_print';
@@ -260,6 +261,9 @@ const DocToolBoxComponent = ({
     isCurrentDoc ? doc.id : undefined,
   );
   const setActivePanel = useRightPanelStore((state) => state.setActivePanel);
+  const startVisibilityPreview = useVisibilityPreviewStore(
+    (state) => state.startPreview,
+  );
 
   const removeFavoriteDoc = useDeleteFavoriteDoc({
     listInvalidQueries: [KEY_LIST_DOC, KEY_DOC, KEY_LIST_FAVORITE_DOC],
@@ -480,6 +484,20 @@ const DocToolBoxComponent = ({
       isHidden:
         !isCurrentDoc ||
         !tableOfContents.isAvailable ||
+        !doc.abilities.partial_update ||
+        !!doc.deleted_at,
+    },
+    {
+      // Collaborators: the page as people opening its public link see it
+      label: t('Preview the public link view', {
+        description:
+          'Dropdown menu item showing a page as people who are not signed in see it',
+      }),
+      icon: <Icon iconName="preview" $size="18px" $color="inherit" />,
+      callback: () => startVisibilityPreview(doc.id, 'public'),
+      isHidden:
+        !isCurrentDoc ||
+        !authenticated ||
         !doc.abilities.partial_update ||
         !!doc.deleted_at,
     },

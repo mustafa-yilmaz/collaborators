@@ -24,7 +24,27 @@ export interface DocumentAbilities {
   retrieve?: boolean;
   update?: boolean;
   versions_list?: boolean;
+  /**
+   * Collaborators: whether the live document may be handed over. The backend
+   * refuses it to readers who are not signed in, because some blocks may be
+   * kept for signed-in people: they read a copy without them, from the
+   * backend's `visible-content` route. See `mayOpenLiveDocument`.
+   */
+  content_live?: boolean;
 }
+
+/**
+ * Collaborators: whether this caller may open the live document at all, on any
+ * route (socket, http fallback, history). `retrieve` alone is no longer
+ * enough: `content_live: false` means the backend hands this caller a filtered
+ * copy instead, and the live document holds what that copy leaves out.
+ *
+ * A verdict that does not name `content_live` (a backend from before it) keeps
+ * the rule it had, so the two can be deployed in either order.
+ */
+export const mayOpenLiveDocument = (
+  abilities: DocumentAbilities | null | undefined,
+): boolean => abilities?.retrieve === true && abilities.content_live !== false;
 
 /** The `GET /api/v1.0/documents/{id}/accesses/me/` payload, likewise trimmed. */
 export interface AccessPayload {

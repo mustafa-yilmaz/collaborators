@@ -12,6 +12,9 @@ and this project adheres to
 - ✨(frontend) a logos block: logos scrolling slowly, or standing in rows
 - ✨(frontend) logos also in two opposite rows, or rotating in place
 - ✨(frontend) logos also as a coverflow one swipes through
+- ✨(collaborators) each block shown to everyone, the public link or signed-in
+- ✨(frontend) preview a page as its public link and signed-in readers see it
+- 🔒️(backend) readers not signed in get a copy without signed-in-only blocks
 - ✨(collaborators) pages and spaces have their own user groups, for mentions
 - ✨(collaborators) platform owners add people straight to any place, by email
 - ✨(frontend) a presentation block: HTML slides readers click through

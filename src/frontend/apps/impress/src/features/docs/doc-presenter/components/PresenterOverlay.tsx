@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { css } from 'styled-components';
 
 import { Box } from '@/components';
+import { visibleBlocks } from '@/docs/doc-editor/components/BlockVisibility/visibility';
 import { useEditorStore } from '@/docs/doc-editor/stores';
 import { Doc, getEmojiAndTitle } from '@/docs/doc-management';
 
@@ -73,7 +74,10 @@ export const PresenterOverlay = ({
   // edits do not affect the ongoing presentation (by design).
   const snapshotRef = useRef<PresenterBlock[] | null>(null);
   if (snapshotRef.current === null) {
-    snapshotRef.current = editor ? [...editor.document] : [];
+    // Collaborators: what the reader sees (see BlockVisibility)
+    snapshotRef.current = editor
+      ? visibleBlocks([...editor.document] as PresenterBlock[])
+      : [];
   }
   const snapshotBlocks = snapshotRef.current;
 

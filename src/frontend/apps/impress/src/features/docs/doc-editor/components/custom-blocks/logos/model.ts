@@ -14,7 +14,13 @@ export interface Logo {
   href: string;
 }
 
-export const LOGO_DISPLAYS = ['scroll', 'rows', 'rotate', 'static'] as const;
+export const LOGO_DISPLAYS = [
+  'scroll',
+  'rows',
+  'rotate',
+  'coverflow',
+  'static',
+] as const;
 export type LogoDisplay = (typeof LOGO_DISPLAYS)[number];
 
 export const LOGO_SPEEDS = ['slow', 'medium', 'fast'] as const;

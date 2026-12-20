@@ -8,7 +8,7 @@ const logosPropSchema = {
   logos: { default: '[]' as string },
   display: {
     default: 'scroll' as const,
-    values: ['scroll', 'rows', 'rotate', 'static'] as const,
+    values: ['scroll', 'rows', 'rotate', 'coverflow', 'static'] as const,
   },
   speed: {
     default: 'slow' as const,

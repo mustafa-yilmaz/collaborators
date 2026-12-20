@@ -190,6 +190,25 @@ describe('the logos moving in other ways', () => {
   });
 });
 
+describe('the logos swiped through', () => {
+  test('one card each, the row reached by Tab to scroll by keyboard', () => {
+    render(
+      <LogosDisplay
+        logos={[ACME, GLOBEX]}
+        display="coverflow"
+        speed="slow"
+        size="medium"
+        grayscale={false}
+      />,
+      { wrapper: AppWrapper },
+    );
+    const row = screen.getByTestId('logos-coverflow');
+    expect(row).toHaveAttribute('tabindex', '0');
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByRole('img', { name: 'Globex' })).toBeInTheDocument();
+  });
+});
+
 describe('the settings of the logos', () => {
   test('keep a name of several words, saved on leaving the field', () => {
     const onChange = vi.fn();

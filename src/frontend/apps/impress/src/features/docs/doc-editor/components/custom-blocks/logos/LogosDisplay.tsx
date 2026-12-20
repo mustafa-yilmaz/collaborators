@@ -361,7 +361,122 @@ const RotatingGrid = ({
   );
 };
 
-/** The logos: scrolling, in two rows, rotating in place or standing still. */
+/* Each logo turns as it crosses the strip: towards the reader in the
+   middle, away from them on both sides (a scroll-driven animation, see
+   https://developer.mozilla.org/docs/Web/CSS/animation-timeline/view) */
+const coverflowTurn = keyframes`
+  0% {
+    transform: translateX(30%) rotateY(-55deg) scale(0.75);
+    opacity: 0.4;
+  }
+  35% {
+    transform: translateX(8%) rotateY(-35deg) scale(0.9);
+    opacity: 0.85;
+  }
+  50% {
+    transform: none;
+    opacity: 1;
+    z-index: 1;
+  }
+  65% {
+    transform: translateX(-8%) rotateY(35deg) scale(0.9);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(-30%) rotateY(55deg) scale(0.75);
+    opacity: 0.4;
+  }
+`;
+
+/** A row the reader swipes through, the logo in the middle facing them. */
+const Coverflow = ({
+  logos,
+  size,
+  grayscale,
+}: Omit<LogosDisplayProps, 'display' | 'speed'>) => {
+  const { t } = useTranslation();
+  const { phone, wide } = SIZE_PX[size];
+  const cardHeight = `clamp(${phone * 2}px, ${((wide * 2) / 8).toFixed(1)}vw, ${wide * 2}px)`;
+  return (
+    <Box
+      as="ul"
+      tabIndex={0}
+      aria-label={t('Logos, to scroll sideways', {
+        description: 'Accessible name of logos one swipes through',
+      })}
+      data-testid="logos-coverflow"
+      $direction="row"
+      $align="center"
+      $width="100%"
+      $css={css`
+        list-style: none;
+        margin: 0;
+        gap: clamp(4px, 1vw, 12px);
+        /* the first and the last logos can reach the middle */
+        padding: var(--c--globals--spacings--sm)
+          calc(50% - ${cardHeight} * 0.75);
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+        perspective: 900px;
+        &::-webkit-scrollbar {
+          display: none;
+        }
+        &:focus-visible {
+          outline: 2px solid
+            var(--c--contextuals--border--semantic--brand--primary);
+          outline-offset: 2px;
+        }
+
+        & > li {
+          flex: 0 0 auto;
+          width: calc(${cardHeight} * 1.5);
+          height: ${cardHeight};
+          scroll-snap-align: center;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: calc(${cardHeight} * 0.15);
+          box-sizing: border-box;
+          border-radius: 8px;
+          background: var(--c--contextuals--background--surface--primary, #fff);
+          border: 1px solid var(--c--contextuals--border--surface--primary);
+          box-shadow: 0 6px 18px rgb(0 0 0 / 12%);
+        }
+        /* the logo fits its card whatever its shape */
+        & > li > * {
+          width: 100%;
+          height: 100%;
+          min-width: 0;
+        }
+        & > li img {
+          width: 100% !important;
+          height: 100% !important;
+          max-width: 100% !important;
+          object-fit: contain;
+        }
+
+        @supports (animation-timeline: view()) {
+          @media (prefers-reduced-motion: no-preference) {
+            & > li {
+              animation: ${coverflowTurn} linear both;
+              animation-timeline: view(inline);
+            }
+          }
+        }
+      `}
+    >
+      {logos.map((logo, index) => (
+        <li key={`${logo.src}-${index}`}>
+          <LogoItem logo={logo} size={size} grayscale={grayscale} />
+        </li>
+      ))}
+    </Box>
+  );
+};
+
+/** The logos: scrolling, in two rows, rotating, swiped through or still. */
 export const LogosDisplay = ({
   logos,
   display,
@@ -376,6 +491,15 @@ export const LogosDisplay = ({
   const groupCss = css`
     padding: var(--c--globals--spacings--sm) 0;
   `;
+
+  // moved by the reader only, with reduce motion as well: kept flat then
+  if (display === 'coverflow' && logos.length > 0) {
+    return (
+      <Box role="group" aria-label={label} $width="100%" $css={groupCss}>
+        <Coverflow logos={logos} size={size} grayscale={grayscale} />
+      </Box>
+    );
+  }
 
   if (moving && display === 'scroll') {
     return (

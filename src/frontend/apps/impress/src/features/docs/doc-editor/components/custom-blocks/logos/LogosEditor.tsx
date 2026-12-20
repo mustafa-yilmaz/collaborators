@@ -201,6 +201,13 @@ export const LogosEditor = ({
               }),
             },
             {
+              value: 'coverflow',
+              label: t('Coverflow', {
+                description:
+                  'Logos one swipes through, the middle one facing the reader',
+              }),
+            },
+            {
               value: 'static',
               label: t('Static', {
                 description: 'Logos standing still, in rows',
@@ -208,7 +215,7 @@ export const LogosEditor = ({
             },
           ]}
         />
-        {display !== 'static' && (
+        {display !== 'static' && display !== 'coverflow' && (
           <Choice<LogoSpeed>
             label={t('Speed', { description: 'How fast scrolling logos move' })}
             value={speed}

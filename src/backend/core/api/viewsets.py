@@ -53,6 +53,7 @@ from core import (
     enums,
     models,
     notifications,
+    page_signups,
     platform_settings,
 )
 from core.api import invitations
@@ -3219,10 +3220,19 @@ class DocumentAskForAccessViewSet(
     def get_document_or_404(self):
         """Get the document related to the viewset or raise a 404 error."""
         if self._document is None:
+            # Collaborators: requests from a page's public link may be on
+            # any page (core.page_signups); the others stay for the top of a
+            # tree, as in Docs
+            allowed = (
+                db.Q(depth=1)
+                if self.action == "create"
+                else db.Q(depth=1) | db.Q(ask_for_accesses__from_public_link=True)
+            )
             try:
-                self._document = models.Document.objects.get(
-                    pk=self.kwargs["resource_id"],
-                    depth=1,
+                self._document = (
+                    models.Document.objects.filter(allowed)
+                    .distinct()
+                    .get(pk=self.kwargs["resource_id"])
                 )
             except models.Document.DoesNotExist as e:
                 raise drf.exceptions.NotFound("Document not found.") from e
@@ -3234,6 +3244,8 @@ class DocumentAskForAccessViewSet(
 
         queryset = super().get_queryset()
         queryset = queryset.filter(document=document)
+        if document.depth > 1:
+            queryset = queryset.filter(from_public_link=True)
 
         is_owner_or_admin = (
             document.get_role(self.request.user) in models.PRIVILEGED_ROLES
@@ -3293,8 +3305,20 @@ class DocumentAskForAccessViewSet(
                 status=drf.status.HTTP_400_BAD_REQUEST,
             )
 
-        document_ask_for_access.accept(role=target_role)
+        if document_ask_for_access.from_public_link:
+            page_signups.approve(document_ask_for_access, target_role, request.user)
+        else:
+            document_ask_for_access.accept(role=target_role)
         return drf.response.Response(status=drf.status.HTTP_204_NO_CONTENT)
+
+    def perform_destroy(self, instance):
+        """
+        Collaborators: a request from a page's public link, declined, sends
+        a newcomer's registration to the platform managers.
+        """
+        super().perform_destroy(instance)
+        if instance.from_public_link:
+            page_signups.declined(instance)
 
 
 class ConfigView(drf.views.APIView):

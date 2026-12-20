@@ -74,6 +74,7 @@ import { BlockNoteToolbar } from './BlockNoteToolBar/BlockNoteToolbar';
 import { DocsSideMenu } from './DocsSideMenu/DocsSideMenu';
 import {
   CalloutBlock,
+  LogosBlock,
   PdfBlock,
   PresentationBlock,
   UploadLoaderBlock,
@@ -113,6 +114,7 @@ const baseBlockNoteSchema = withPageBreak(
       codeBlock: createSafeCodeBlockSpec(),
       diagram: createReactDiagramBlockSpec(),
       mathBlock: createReactMathBlockSpec(),
+      logos: LogosBlock(),
       pdf: PdfBlock(),
       presentation: PresentationBlock(),
       uploadLoader: UploadLoaderBlock(),

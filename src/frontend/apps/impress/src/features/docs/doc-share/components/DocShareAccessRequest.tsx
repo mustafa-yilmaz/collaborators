@@ -175,7 +175,9 @@ export const QuickSearchGroupAccessRequest = ({
     };
   }, [accessRequestQuery, t]);
 
-  if (!accessRequestsData.elements.length) {
+  // Collaborators: a sub-page's list answers 404 once its last request from
+  // the public link is answered (cached rows would linger otherwise)
+  if (!accessRequestsData.elements.length || accessRequestQuery.isError) {
     return null;
   }
 

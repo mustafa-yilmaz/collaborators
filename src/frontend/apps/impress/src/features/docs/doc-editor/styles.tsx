@@ -23,7 +23,8 @@ export const DocsEditorStyle = createGlobalStyle`
 
   /* A Loop table is never shown as a selected block: editing it would keep
      the whole table blue. Its active cell is highlighted instead. Nor is a
-     presentation: a click in it (a tab, the time bar) would tint all of it. */
+     presentation: a click in it (a tab, the time bar) would tint all of it.
+     Nor are logos, whose settings are clicked in the same way. */
   .bn-block-content[data-content-type='loopTable'].ProseMirror-selectednode,
   .ProseMirror-selectednode > .bn-block-content[data-content-type='loopTable'],
   .bn-block-content[data-content-type='loopTable'].ProseMirror-selectednode > *,
@@ -31,13 +32,19 @@ export const DocsEditorStyle = createGlobalStyle`
   .bn-block-content[data-content-type='presentation'].ProseMirror-selectednode,
   .ProseMirror-selectednode > .bn-block-content[data-content-type='presentation'],
   .bn-block-content[data-content-type='presentation'].ProseMirror-selectednode > *,
-  .ProseMirror-selectednode > .bn-block-content[data-content-type='presentation'] > * {
+  .ProseMirror-selectednode > .bn-block-content[data-content-type='presentation'] > *,
+  .bn-block-content[data-content-type='logos'].ProseMirror-selectednode,
+  .ProseMirror-selectednode > .bn-block-content[data-content-type='logos'],
+  .bn-block-content[data-content-type='logos'].ProseMirror-selectednode > *,
+  .ProseMirror-selectednode > .bn-block-content[data-content-type='logos'] > * {
     outline: none !important;
   }
   .bn-block-content[data-content-type='loopTable'].ProseMirror-selectednode > *::after,
   .ProseMirror-selectednode > .bn-block-content[data-content-type='loopTable'] > *::after,
   .bn-block-content[data-content-type='presentation'].ProseMirror-selectednode > *::after,
-  .ProseMirror-selectednode > .bn-block-content[data-content-type='presentation'] > *::after {
+  .ProseMirror-selectednode > .bn-block-content[data-content-type='presentation'] > *::after,
+  .bn-block-content[data-content-type='logos'].ProseMirror-selectednode > *::after,
+  .ProseMirror-selectednode > .bn-block-content[data-content-type='logos'] > *::after {
     content: none !important;
   }
 

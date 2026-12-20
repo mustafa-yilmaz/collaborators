@@ -169,6 +169,7 @@ class JoinViaChoices(TextChoices):
     DOMAIN = "domain", _("Email domain")
     ORGANIZATION = "organization", _("Organisation")
     DIRECTORY = "directory", _("Discover workspaces")
+    PAGE = "page", _("A page's public link")
 
 
 class WorkspaceVisibilityChoices(TextChoices):

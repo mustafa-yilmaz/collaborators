@@ -321,6 +321,13 @@ export const DocShareModal = ({ doc, onClose, isRootDoc = true }: Props) => {
                       }
                     />
                   )}
+                  {/* Collaborators: requests to join a sub-page from its
+                      public link are answered on that page */}
+                  {showMemberSection && !isRootDoc && (
+                    <Box $padding={{ top: 'base' }}>
+                      <QuickSearchGroupAccessRequest doc={doc} />
+                    </Box>
+                  )}
                   {showMemberSection && isRootDoc && (
                     <Box $padding={{ top: 'base' }}>
                       <QuickSearchGroupAccessRequest doc={doc} />

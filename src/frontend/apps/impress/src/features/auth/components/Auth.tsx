@@ -118,12 +118,15 @@ export const Auth = ({ children }: PropsWithChildren) => {
 
   // Collaborators: a newcomer not let in yet sees where they stand, and
   // nothing else of the platform
-  // (except to accept an invitation by email, which lets them in)
+  // (except to accept an invitation by email, which lets them in, or to
+  // ask to join a public page, which hands their registration to its
+  // managers)
   if (
     authenticated &&
     user?.registration_status &&
     user.registration_status !== 'approved' &&
-    !pathname.startsWith('/invite')
+    !pathname.startsWith('/invite') &&
+    !pathname.startsWith('/join-page')
   ) {
     return <RegistrationWaiting user={user} />;
   }

@@ -50,11 +50,13 @@ def platform_managers():
     )
 
 
-def check_sign_in(user, is_new_user):
+def check_sign_in(user, is_new_user, ask_elsewhere=None):
     """
     At each sign-in: make a platform manager of a listed email; put a
     newcomer on the waiting list when registrations need approval, and tell
-    them and the managers.
+    them and the managers. `ask_elsewhere(user)`, if given, may hand the
+    decision to someone else (the managers of the public page they came to
+    join, see core.page_signups): it says True when it did.
     """
     if is_manager_email(user):
         if not platform_roles.has_level(user, platform_roles.MANAGER):
@@ -71,6 +73,13 @@ def check_sign_in(user, is_new_user):
         return
     user.registration_status = PENDING
     user.save(update_fields=["registration_status", "updated_at"])
+    if ask_elsewhere is not None and ask_elsewhere(user):
+        return
+    notify_managers(user)
+
+
+def notify_managers(user):
+    """Ask the platform managers to decide on a newcomer, and tell them."""
     for admin in platform_managers():
         models.Notification.objects.create(
             recipient=admin, actor=user, kind=models.Notification.KIND_SIGNUP
@@ -94,8 +103,12 @@ def check_sign_in(user, is_new_user):
     )
 
 
-def approve(user, admin):
-    """Let the newcomer in, join what their email opens, and tell them."""
+def approve(user, admin, document=None):
+    """
+    Let the newcomer in, join what their email opens, and tell them.
+    Collaborators: `document`, the page whose managers let them in from its
+    public link (core.page_signups).
+    """
     with transaction.atomic():
         user.registration_status = APPROVED
         user.save(update_fields=["registration_status", "updated_at"])
@@ -107,6 +120,21 @@ def approve(user, admin):
     # which signing in skipped while they waited
     joining.join_by_domain(user)
     joining.join_by_organization(user)
+    if document is not None:
+        send_email(
+            user,
+            _("Your registration is accepted"),
+            _(
+                "Welcome! {name} accepted you as a member of the page “{page}”: "
+                "your account is active, you can now sign in and collaborate."
+            ).format(
+                name=admin.full_name or admin.email,
+                page=document.title or _("Untitled page"),
+            ),
+            f"/page/{document.id}/",
+            _("Open the page"),
+        )
+        return
     send_email(
         user,
         _("Your registration is accepted"),

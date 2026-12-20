@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, test } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, test, vi } from 'vitest';
 
 import { AppWrapper } from '@/tests/utils';
 
 import { LogosDisplay } from '../LogosDisplay';
+import { LogosEditor } from '../LogosEditor';
 import { logosAsParagraph } from '../export';
 import {
   Logo,
@@ -186,5 +187,54 @@ describe('the logos moving in other ways', () => {
     );
     expect(screen.getByTestId('logos-rotate')).toBeInTheDocument();
     expect(screen.getAllByTestId('logos-slot')).toHaveLength(4);
+  });
+});
+
+describe('the settings of the logos', () => {
+  test('keep a name of several words, saved on leaving the field', () => {
+    const onChange = vi.fn();
+    render(
+      <LogosEditor
+        logos={[GLOBEX]}
+        display="scroll"
+        speed="slow"
+        size="medium"
+        grayscale={false}
+        onChange={onChange}
+        onDone={() => {}}
+      />,
+      { wrapper: AppWrapper },
+    );
+    const name = screen.getByLabelText('Name');
+    fireEvent.change(name, { target: { value: 'Acme ' } });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(name, { target: { value: 'Acme Corp' } });
+    fireEvent.blur(name);
+    expect(onChange).toHaveBeenCalledWith({
+      logos: [{ ...GLOBEX, name: 'Acme Corp' }],
+    });
+  });
+
+  test('take an image address without its https://', () => {
+    const onChange = vi.fn();
+    render(
+      <LogosEditor
+        logos={[]}
+        display="scroll"
+        speed="slow"
+        size="medium"
+        grayscale={false}
+        onChange={onChange}
+        onDone={() => {}}
+      />,
+      { wrapper: AppWrapper },
+    );
+    fireEvent.change(screen.getByLabelText('Image address'), {
+      target: { value: 'cdn.example.org/logo.svg' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(onChange).toHaveBeenCalledWith({
+      logos: [{ src: 'https://cdn.example.org/logo.svg', name: '', href: '' }],
+    });
   });
 });

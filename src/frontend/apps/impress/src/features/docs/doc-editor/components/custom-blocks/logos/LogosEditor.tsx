@@ -276,16 +276,21 @@ export const LogosEditor = ({
                 <Input
                   fullWidth
                   label={t('Name', { description: 'Name of a logo, read out' })}
-                  value={logo.name}
-                  onChange={(event) =>
-                    update(index, { name: event.target.value })
-                  }
+                  // kept on leaving the field: saved on each key, the
+                  // trimmed name would lose the space just typed
+                  defaultValue={logo.name}
+                  onBlur={(event) => {
+                    if (event.target.value.trim() !== logo.name) {
+                      update(index, { name: event.target.value });
+                    }
+                  }}
                 />
               </Box>
               <Box $css="flex: 1 1 200px; min-width: 160px;">
                 <Input
                   fullWidth
-                  type="url"
+                  type="text"
+                  inputMode="url"
                   label={t('Link (optional)', {
                     description: 'Where a click on a logo goes',
                   })}
@@ -378,7 +383,8 @@ export const LogosEditor = ({
           <Box $css="flex: 1 1 180px; min-width: 0;">
             <Input
               fullWidth
-              type="url"
+              type="text"
+              inputMode="url"
               label={t('Image address', {
                 description: 'Address of a logo image hosted elsewhere',
               })}
@@ -415,7 +421,13 @@ export const LogosEditor = ({
       )}
 
       <Box $direction="row" $justify="flex-end">
-        <Button size="small" variant="secondary" onClick={onDone}>
+        {/* closing would drop the logos still being sent */}
+        <Button
+          size="small"
+          variant="secondary"
+          disabled={pending > 0}
+          onClick={onDone}
+        >
           {t('Done', { description: 'Closes the settings of a logos block' })}
         </Button>
       </Box>

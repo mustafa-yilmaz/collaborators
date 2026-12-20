@@ -11,6 +11,7 @@ import i18next from 'i18next';
 import { cloneElement, isValidElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { visibleBlocks } from '@/docs/doc-editor/components/BlockVisibility/visibility';
 import { DocsBlockNoteEditor } from '@/docs/doc-editor/types';
 import { Doc } from '@/docs/doc-management/types';
 
@@ -28,7 +29,8 @@ export const useExportXL = (doc: Doc, editor?: DocsBlockNoteEditor) => {
       return;
     }
 
-    const exportDocument = editor.document;
+    // Collaborators: what the reader sees (see BlockVisibility)
+    const exportDocument = visibleBlocks(editor.document);
     const interlinkTitles = await resolveInterlinkTitles(exportDocument);
     let blobExport: Blob | undefined = undefined;
     if (format === 'pdf') {

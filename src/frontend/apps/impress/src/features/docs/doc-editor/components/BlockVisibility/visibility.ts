@@ -17,6 +17,8 @@
 import { useCallback, useRef, useSyncExternalStore } from 'react';
 import * as Y from 'yjs';
 
+import { useHeadingStore } from '../../stores/useHeadingStore';
+
 export const BLOCK_VISIBILITY_KEY = 'block-visibility';
 
 export type Audience = 'public' | 'signed-in';
@@ -200,3 +202,16 @@ export const withoutHiddenBlocks = <T extends { id: string; children?: T[] }>(
             : block,
         )
     : blocks;
+
+/**
+ * The blocks of the page open as its reader sees them: without those hidden
+ * from them in the reading view (none while editing, previewing, or reading a
+ * copy, which holds none). What downloads or presents the page starts here.
+ */
+export const visibleBlocks = <T extends { id: string; children?: T[] }>(
+  blocks: T[],
+): T[] =>
+  withoutHiddenBlocks(
+    blocks,
+    new Set(useHeadingStore.getState().hiddenBlockIds),
+  );

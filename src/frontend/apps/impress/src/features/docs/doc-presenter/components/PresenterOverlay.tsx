@@ -6,14 +6,9 @@ import { useTranslation } from 'react-i18next';
 import { css } from 'styled-components';
 
 import { Box } from '@/components';
-import {
-  hiddenBlockIds,
-  readVisibilities,
-  withoutHiddenBlocks,
-} from '@/docs/doc-editor/components/BlockVisibility/visibility';
+import { visibleBlocks } from '@/docs/doc-editor/components/BlockVisibility/visibility';
 import { useEditorStore } from '@/docs/doc-editor/stores';
-import { Doc, getEmojiAndTitle, useProviderStore } from '@/docs/doc-management';
-import { useAuth } from '@/features/auth';
+import { Doc, getEmojiAndTitle } from '@/docs/doc-management';
 
 import { PRESENTER_WINDOW_RADIUS } from '../constants';
 import { useBrowserFullscreen } from '../hooks/useBrowserFullscreen';
@@ -69,7 +64,6 @@ export const PresenterOverlay = ({
 }: PresenterOverlayProps) => {
   const { t } = useTranslation();
   const editor = useEditorStore((state) => state.editor);
-  const { authenticated } = useAuth();
   const copyPresenterLink = useCopyPresenterLink(doc.id);
 
   // Track the floating bar's actions popover state so keyboard shortcuts
@@ -80,19 +74,9 @@ export const PresenterOverlay = ({
   // edits do not affect the ongoing presentation (by design).
   const snapshotRef = useRef<PresenterBlock[] | null>(null);
   if (snapshotRef.current === null) {
-    // Collaborators: without the blocks kept for the other audience (see
-    // BlockVisibility); a copy read instead of the live page has none
-    const ydoc = useProviderStore.getState().provider?.doc;
+    // Collaborators: what the reader sees (see BlockVisibility)
     snapshotRef.current = editor
-      ? withoutHiddenBlocks(
-          [...editor.document] as PresenterBlock[],
-          ydoc
-            ? hiddenBlockIds(
-                readVisibilities(ydoc),
-                authenticated ? 'signed-in' : 'public',
-              )
-            : new Set(),
-        )
+      ? visibleBlocks([...editor.document] as PresenterBlock[])
       : [];
   }
   const snapshotBlocks = snapshotRef.current;

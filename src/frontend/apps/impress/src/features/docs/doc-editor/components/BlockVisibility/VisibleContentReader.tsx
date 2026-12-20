@@ -116,8 +116,9 @@ export const VisibleContentReader = ({
       key={`${audience ?? 'mine'}-${ydoc.guid}`}
       initialContent={ydoc.getXmlFragment('document-store')}
       docId={doc.id}
-      // a preview leaves the editor of the page alone
-      isMainEditor={!audience}
+      // the editor of the page while shown: downloading or presenting the
+      // page gives what is previewed
+      isMainEditor
     />
   );
 };

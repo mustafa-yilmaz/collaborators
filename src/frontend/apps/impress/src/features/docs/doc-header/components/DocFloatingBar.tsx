@@ -5,6 +5,7 @@ import { useFindReplaceStore } from '@/docs/doc-find-replace/stores/useFindRepla
 import { DocToolBox } from '@/docs/doc-management/components/DocToolBox';
 import { useDocStore } from '@/docs/doc-management/stores/useDocStore';
 import { DocShareButton } from '@/docs/doc-share/components/DocShareButton';
+import { PublicJoinButton } from '@/features/page-signups/PublicJoinButton';
 import { RightPanelCollapseButton } from '@/features/right-panel/components/RightPanelCollapseButton';
 
 import { DocLeftPanelCollapseButton } from './DocLeftPanelCollapseButton';
@@ -27,6 +28,8 @@ export const DocFloatingBar = () => {
             <DocViewModeSwitch doc={currentDoc} />
           )}
           {!isDeletedDoc && currentDoc && <DocShareButton doc={currentDoc} />}
+          {/* Collaborators: signed out on a public page */}
+          {currentDoc && <PublicJoinButton doc={currentDoc} />}
           <CardFloatingBar>
             <RightPanelCollapseButton />
             {!isDeletedDoc && currentDoc && (

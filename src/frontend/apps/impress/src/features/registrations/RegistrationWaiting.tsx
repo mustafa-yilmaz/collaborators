@@ -61,14 +61,29 @@ export const RegistrationWaiting = ({ user }: { user: User }) => {
                   'An administrator did not accept your registration. If you think this is a mistake, please contact the platform’s administrators.',
                   { description: 'Explanation for a declined newcomer' },
                 )
-              : t(
-                  'Thank you for registering, {{name}}. An administrator will review your registration; you will receive an email at {{email}} once it is accepted.',
-                  {
-                    description: 'Explanation for a newcomer not let in yet',
-                    name: user.full_name,
-                    email: user.email,
-                  },
-                )}
+              : user.pending_page
+                ? t(
+                    'Thank you for registering, {{name}}. The managers of the page “{{page}}” will review your request to join it; you will receive an email at {{email}} once they accept.',
+                    {
+                      description:
+                        'Explanation for a newcomer who came from the public link of a page',
+                      name: user.full_name,
+                      email: user.email,
+                      page:
+                        user.pending_page.title ||
+                        t('Untitled page', {
+                          description: 'Name of a page without title',
+                        }),
+                    },
+                  )
+                : t(
+                    'Thank you for registering, {{name}}. An administrator will review your registration; you will receive an email at {{email}} once it is accepted.',
+                    {
+                      description: 'Explanation for a newcomer not let in yet',
+                      name: user.full_name,
+                      email: user.email,
+                    },
+                  )}
           </Text>
         </Box>
         <Box $direction="row" $gap="xs" $css="flex-wrap: wrap;">

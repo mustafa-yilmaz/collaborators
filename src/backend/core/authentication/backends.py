@@ -17,7 +17,14 @@ from rest_framework.authentication import (
     SessionAuthentication as BaseSessionAuthentication,
 )
 
-from core import accounts, identities, joining, models, registrations
+from core import (
+    accounts,
+    identities,
+    joining,
+    models,
+    page_signups,
+    registrations,
+)
 from core.models import DuplicateEmailError, User
 from core.utils.analytics import PosthogEventName, posthog_capture
 
@@ -172,7 +179,11 @@ class OIDCAuthenticationBackend(LaSuiteOIDCAuthenticationBackend):
                     collaborator_email_verified=verified
                 )
                 user.collaborator_email_verified = verified
-            registrations.check_sign_in(user, is_new_user)
+            registrations.check_sign_in(
+                user,
+                is_new_user,
+                page_signups.asker(getattr(self, "request", None)),
+            )
         joining.read_organizations(
             user, getattr(self, "collaborators_access_token", None), identity
         )
@@ -213,6 +224,8 @@ class SessionAuthentication(BaseSessionAuthentication):
             and not request.path.endswith(REGISTRATION_OPEN_PATHS)
             # accepting an invitation by email lets them in
             and not INVITATION_ACCEPT_PATH.search(request.path)
+            # asking to join a public page (core.page_signups)
+            and not PUBLIC_JOIN_PATH.search(request.path)
         ):
             return None
         return result
@@ -221,3 +234,4 @@ class SessionAuthentication(BaseSessionAuthentication):
 # What a newcomer waiting for approval may still call
 REGISTRATION_OPEN_PATHS = ("/users/me/",)
 INVITATION_ACCEPT_PATH = re.compile(r"/invitations/[^/]+/accept/$")
+PUBLIC_JOIN_PATH = re.compile(r"/documents/[0-9a-f-]+/public-join/$")

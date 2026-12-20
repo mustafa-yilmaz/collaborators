@@ -263,6 +263,11 @@ See **section 3**: it is the largest single piece of work.
     - Routing: the proxy serves the frontend, `/api`, `/media` and the collaboration websocket on them too (or allows their origins).
 - The wiki's page tree is hidden until the reader shows it, as in the app.
 
+**Built 2026-12-20: joining a page from its public link** (`core/page_signups.py`):
+- Only on the public link (signed out, reading a public page, and in a live wiki): a **Sign up or sign in to join** button. It opens `/join-page/?page=<id>`, with the page's logo and name and the Google / Microsoft / LinkedIn buttons; signed in, it asks to join (`GET`, `POST documents/<id>/public-join/`, 404 unless the page is public).
+- The request is an access request on the page (`DocumentAskForAccess.from_public_link`, on any page, not only the top of a tree), answered in the page's **Share** dialog (role chosen, Reader by default). It reaches the page's **managers**: its owners and administrators, also through the pages above it (its space) or a group, by email ("… signed up to Collaborators from the public link of the page “X” and waits for your approval to join it") and in their inbox; both lead to the page with its Share dialog open (`?share=requests`).
+- A **newcomer** coming that way (a cookie set before signing in names the page) waits for the page's managers instead of the platform managers, and their waiting screen names the page. **Approving** lets them in (the manager vouches for them, as an inviter does) with the role on the page, then makes them a **reader of the page's space** and a **member of its home workspace**. Where the one approving doesn't administer the space or the workspace, the person asks to join it instead (an access request on the space; a workspace join request, "via a page's public link"), so a page manager never brings anyone into a whole space or workspace alone. **Declined**, a newcomer's registration goes to the platform managers as usual.
+
 
 ---
 

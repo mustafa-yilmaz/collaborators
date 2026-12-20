@@ -17,6 +17,11 @@ export interface User {
   registration_status?: 'approved' | 'pending' | 'declined';
   /** The level on the platform (see PLATFORM_LEVELS) */
   platform_role?: PlatformRole;
+  /**
+   * Collaborators: waiting, the page whose managers decide on them (they
+   * came from its public link), else null
+   */
+  pending_page?: { id: string; title: string } | null;
 }
 
 /** Collaborators: the levels of the platform, lowest first. */

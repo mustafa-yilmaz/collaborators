@@ -8,6 +8,7 @@ and this project adheres to
 
 ### Added
 
+- ✨(collaborators) sign up and ask to join a page from its public link
 - ✨(docspec) handle DocSpec 4xx/5xx import errors distinctly #2552
 - 🌐(frontend) add Crowdin translator context #2785
 

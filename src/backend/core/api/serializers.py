@@ -76,18 +76,43 @@ class UserMeSerializer(UserSerializer):
     """
 
     platform_role = serializers.CharField(source="platform_level", read_only=True)
+    pending_page = serializers.SerializerMethodField(read_only=True)
 
     class Meta(UserSerializer.Meta):
         fields = [
             *UserSerializer.Meta.fields,
             "registration_status",
             "platform_role",
+            "pending_page",
         ]
         read_only_fields = [
             *UserSerializer.Meta.read_only_fields,
             "registration_status",
             "platform_role",
+            "pending_page",
         ]
+
+    def get_pending_page(self, instance):
+        """
+        Collaborators: for a newcomer waiting, the page whose managers decide
+        on them (core.page_signups), else None.
+        """
+        if instance.registration_status != "pending":
+            return None
+        request = (
+            models.DocumentAskForAccess.objects.filter(
+                user=instance, from_public_link=True
+            )
+            .select_related("document")
+            .order_by("created_at")
+            .first()
+        )
+        if request is None:
+            return None
+        return {
+            "id": str(request.document_id),
+            "title": request.document.title or "",
+        }
 
 
 class UserLightSerializer(UserSerializer):

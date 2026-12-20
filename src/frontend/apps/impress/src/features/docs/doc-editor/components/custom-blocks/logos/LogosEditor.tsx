@@ -189,6 +189,18 @@ export const LogosEditor = ({
               }),
             },
             {
+              value: 'rows',
+              label: t('Two rows', {
+                description: 'Logos in two rows moving in opposite directions',
+              }),
+            },
+            {
+              value: 'rotate',
+              label: t('Rotating', {
+                description: 'Logos in a few spots, changing one at a time',
+              }),
+            },
+            {
               value: 'static',
               label: t('Static', {
                 description: 'Logos standing still, in rows',
@@ -196,7 +208,7 @@ export const LogosEditor = ({
             },
           ]}
         />
-        {display === 'scroll' && (
+        {display !== 'static' && (
           <Choice<LogoSpeed>
             label={t('Speed', { description: 'How fast scrolling logos move' })}
             value={speed}

@@ -10,9 +10,13 @@ import {
   copiesToFill,
   moveLogo,
   nameFromFile,
+  nextRotation,
   normalizeLink,
   parseLogos,
   serializeLogos,
+  slotsFor,
+  startRotation,
+  twoRows,
 } from '../model';
 
 const ACME: Logo = {
@@ -64,6 +68,32 @@ describe('the logos of a block', () => {
     expect(copiesToFill(1000, 300)).toBe(5);
     expect(copiesToFill(300, 1000)).toBe(2);
     expect(copiesToFill(300, 0)).toBe(2);
+  });
+
+  test('split into two rows, or both rows when few', () => {
+    const many = [ACME, GLOBEX, ACME, GLOBEX, ACME];
+    const [first, second] = twoRows(many);
+    expect(first).toHaveLength(3);
+    expect(second).toEqual({ logos: [GLOBEX, GLOBEX], repeated: false });
+    expect(twoRows([ACME, GLOBEX])).toEqual([
+      [ACME, GLOBEX],
+      { logos: [GLOBEX, ACME], repeated: true },
+    ]);
+  });
+
+  test('rotate through every logo, never twice on screen', () => {
+    expect(slotsFor(360, 'medium', 10)).toBe(2);
+    expect(slotsFor(2000, 'medium', 10)).toBe(6);
+    expect(slotsFor(2000, 'medium', 3)).toBe(3);
+    let rotation = startRotation(3);
+    const seen = new Set(rotation.shown);
+    for (let i = 0; i < 12; i++) {
+      rotation = nextRotation(rotation, 7);
+      expect(new Set(rotation.shown).size).toBe(3);
+      rotation.shown.forEach((index) => seen.add(index));
+    }
+    expect(seen.size).toBe(7);
+    expect(nextRotation(startRotation(3), 3)).toEqual(startRotation(3));
   });
 
   test('are their names in the exports', () => {
@@ -118,5 +148,43 @@ describe('the logos shown', () => {
     // only the first row is read out and reached
     expect(screen.getAllByRole('img', { name: 'Acme' })).toHaveLength(1);
     expect(screen.getAllByRole('link')).toHaveLength(1);
+  });
+});
+
+describe('the logos moving in other ways', () => {
+  const MANY = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((name) => ({
+    src: `https://cdn.example.org/${name}.svg`,
+    name,
+    href: '',
+  }));
+
+  test('in two rows, each logo read out once', () => {
+    render(
+      <LogosDisplay
+        logos={MANY}
+        display="rows"
+        speed="slow"
+        size="medium"
+        grayscale={false}
+      />,
+      { wrapper: AppWrapper },
+    );
+    expect(screen.getByTestId('logos-rows')).toBeInTheDocument();
+    expect(screen.getAllByRole('img')).toHaveLength(MANY.length);
+  });
+
+  test('rotating, a few spots changing one at a time', () => {
+    render(
+      <LogosDisplay
+        logos={MANY}
+        display="rotate"
+        speed="slow"
+        size="medium"
+        grayscale={false}
+      />,
+      { wrapper: AppWrapper },
+    );
+    expect(screen.getByTestId('logos-rotate')).toBeInTheDocument();
+    expect(screen.getAllByTestId('logos-slot')).toHaveLength(4);
   });
 });

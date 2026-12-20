@@ -9,9 +9,14 @@ import {
   LogoDisplay,
   LogoSize,
   LogoSpeed,
+  ROTATE_MS,
   SIZE_PX,
   SPEED_PX,
   copiesToFill,
+  nextRotation,
+  slotsFor,
+  startRotation,
+  twoRows,
 } from './model';
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
@@ -39,6 +44,9 @@ const slide = keyframes`
   from { transform: translate3d(0, 0, 0); }
   to { transform: translate3d(calc(-1 * var(--logos-shift)), 0, 0); }
 `;
+
+/** How long a logo of the rotating grid takes to fade out, then in */
+const FADE_MS = 450;
 
 /* Sizes follow the width of the screen, between a phone's and a wide one's */
 const logoCss = (size: LogoSize, grayscale: boolean) => {
@@ -148,23 +156,25 @@ interface LogosDisplayProps {
   grayscale: boolean;
 }
 
-/** The logos, standing still in rows or scrolling slowly from right to left. */
-export const LogosDisplay = ({
+/** One strip of logos, sliding from right to left, or the other way. */
+const ScrollingStrip = ({
   logos,
-  display,
   speed,
   size,
   grayscale,
-}: LogosDisplayProps) => {
-  const { t } = useTranslation();
-  const reducedMotion = useReducedMotion();
+  reverse = false,
+  hidden = false,
+}: Omit<LogosDisplayProps, 'display'> & {
+  reverse?: boolean;
+  /** A strip of logos already read out in another one */
+  hidden?: boolean;
+}) => {
   const viewport = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLDivElement>(null);
   const [widths, setWidths] = useState({ visible: 0, row: 0 });
-  const scrolling = display === 'scroll' && !reducedMotion && logos.length > 0;
 
   useEffect(() => {
-    if (!scrolling || typeof ResizeObserver === 'undefined') {
+    if (typeof ResizeObserver === 'undefined') {
       return;
     }
     const measure = () =>
@@ -181,39 +191,9 @@ export const LogosDisplay = ({
     }
     measure();
     return () => observer.disconnect();
-  }, [scrolling, logos]);
+  }, [logos]);
 
-  const label = t('Logos', { description: 'Accessible name of a logos block' });
   const gap = gapCss(size);
-
-  if (!scrolling) {
-    return (
-      <Box
-        role="group"
-        aria-label={label}
-        data-testid="logos-static"
-        $direction="row"
-        $wrap="wrap"
-        $justify="center"
-        $align="center"
-        $width="100%"
-        $css={css`
-          gap: clamp(16px, 3vw, 32px) ${gap};
-          padding: var(--c--globals--spacings--sm) 0;
-        `}
-      >
-        {logos.map((logo, index) => (
-          <LogoItem
-            key={`${logo.src}-${index}`}
-            logo={logo}
-            size={size}
-            grayscale={grayscale}
-          />
-        ))}
-      </Box>
-    );
-  }
-
   const copies = copiesToFill(widths.visible, widths.row);
   const duration = widths.row > 0 ? widths.row / SPEED_PX[speed] : 0;
 
@@ -221,7 +201,7 @@ export const LogosDisplay = ({
     <Box
       key={copy}
       ref={copy === 0 ? row : undefined}
-      aria-hidden={copy > 0 || undefined}
+      aria-hidden={copy > 0 || hidden || undefined}
       $direction="row"
       $align="center"
       $css={css`
@@ -234,7 +214,7 @@ export const LogosDisplay = ({
         <LogoItem
           key={`${logo.src}-${index}`}
           logo={logo}
-          hidden={copy > 0}
+          hidden={copy > 0 || hidden}
           size={size}
           grayscale={grayscale}
         />
@@ -245,13 +225,9 @@ export const LogosDisplay = ({
   return (
     <Box
       ref={viewport}
-      role="group"
-      aria-label={label}
-      data-testid="logos-scroll"
       $width="100%"
       $css={css`
         overflow: hidden;
-        padding: var(--c--globals--spacings--sm) 0;
         /* the logos come in and go out softly at both ends */
         mask-image: linear-gradient(
           to right,
@@ -267,6 +243,7 @@ export const LogosDisplay = ({
         style={{
           '--logos-shift': `${widths.row}px`,
           animationDuration: `${duration}s`,
+          animationDirection: reverse ? 'reverse' : 'normal',
         }}
         $css={css`
           width: max-content;
@@ -286,6 +263,210 @@ export const LogosDisplay = ({
       >
         {Array.from({ length: copies }, (_, copy) => rowOf(copy))}
       </Box>
+    </Box>
+  );
+};
+
+/** A few spots, where one logo at a time fades out for the next. */
+const RotatingGrid = ({
+  logos,
+  speed,
+  size,
+  grayscale,
+}: Omit<LogosDisplayProps, 'display'>) => {
+  const grid = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const slots = slotsFor(width, size, logos.length);
+  const [rotation, setRotation] = useState(() => startRotation(slots));
+  const [fading, setFading] = useState(-1);
+  const turn = useRef(0);
+  turn.current = rotation.turn;
+
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const measure = () => setWidth(grid.current?.clientWidth ?? 0);
+    const observer = new ResizeObserver(measure);
+    if (grid.current) {
+      observer.observe(grid.current);
+    }
+    measure();
+    return () => observer.disconnect();
+  }, []);
+
+  // a new width or new logos start the spots again from the first logos
+  useEffect(() => {
+    setRotation(startRotation(slots));
+  }, [slots, logos.length]);
+
+  const rotates = logos.length > slots;
+  useEffect(() => {
+    if (!rotates || paused) {
+      return;
+    }
+    let swap: ReturnType<typeof setTimeout> | undefined;
+    const tick = setInterval(() => {
+      // the spot fades out, changes logo, and fades back in
+      setFading(turn.current % slots);
+      swap = setTimeout(() => {
+        setRotation((latest) => nextRotation(latest, logos.length));
+        setFading(-1);
+      }, FADE_MS);
+    }, ROTATE_MS[speed]);
+    return () => {
+      clearInterval(tick);
+      clearTimeout(swap);
+      setFading(-1);
+    };
+  }, [rotates, paused, speed, slots, logos.length]);
+
+  return (
+    <Box
+      ref={grid}
+      $width="100%"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      $css={css`
+        display: grid;
+        grid-template-columns: repeat(${slots}, minmax(0, 1fr));
+        align-items: center;
+        justify-items: center;
+        gap: ${gapCss(size)};
+      `}
+    >
+      {rotation.shown.slice(0, slots).map((logoIndex, slot) => {
+        const logo = logos[logoIndex % logos.length];
+        return (
+          <Box
+            key={slot}
+            data-testid="logos-slot"
+            $css={css`
+              max-width: 100%;
+              transition: opacity ${FADE_MS}ms ease;
+              opacity: ${fading === slot ? 0 : 1};
+              & img {
+                max-width: 100% !important;
+              }
+            `}
+          >
+            <LogoItem logo={logo} size={size} grayscale={grayscale} />
+          </Box>
+        );
+      })}
+    </Box>
+  );
+};
+
+/** The logos: scrolling, in two rows, rotating in place or standing still. */
+export const LogosDisplay = ({
+  logos,
+  display,
+  speed,
+  size,
+  grayscale,
+}: LogosDisplayProps) => {
+  const { t } = useTranslation();
+  const reducedMotion = useReducedMotion();
+  const label = t('Logos', { description: 'Accessible name of a logos block' });
+  const moving = display !== 'static' && !reducedMotion && logos.length > 0;
+  const groupCss = css`
+    padding: var(--c--globals--spacings--sm) 0;
+  `;
+
+  if (moving && display === 'scroll') {
+    return (
+      <Box
+        role="group"
+        aria-label={label}
+        data-testid="logos-scroll"
+        $width="100%"
+        $css={groupCss}
+      >
+        <ScrollingStrip
+          logos={logos}
+          speed={speed}
+          size={size}
+          grayscale={grayscale}
+        />
+      </Box>
+    );
+  }
+
+  if (moving && display === 'rows') {
+    const [first, second] = twoRows(logos);
+    return (
+      <Box
+        role="group"
+        aria-label={label}
+        data-testid="logos-rows"
+        $width="100%"
+        $gap="clamp(12px, 2.5vw, 24px)"
+        $css={groupCss}
+      >
+        <ScrollingStrip
+          logos={first}
+          speed={speed}
+          size={size}
+          grayscale={grayscale}
+        />
+        <ScrollingStrip
+          logos={second.logos}
+          speed={speed}
+          size={size}
+          grayscale={grayscale}
+          reverse
+          hidden={second.repeated}
+        />
+      </Box>
+    );
+  }
+
+  if (moving && display === 'rotate') {
+    return (
+      <Box
+        role="group"
+        aria-label={label}
+        data-testid="logos-rotate"
+        $width="100%"
+        $css={groupCss}
+      >
+        <RotatingGrid
+          logos={logos}
+          speed={speed}
+          size={size}
+          grayscale={grayscale}
+        />
+      </Box>
+    );
+  }
+
+  return (
+    <Box
+      role="group"
+      aria-label={label}
+      data-testid="logos-static"
+      $direction="row"
+      $wrap="wrap"
+      $justify="center"
+      $align="center"
+      $width="100%"
+      $css={css`
+        gap: clamp(16px, 3vw, 32px) ${gapCss(size)};
+        padding: var(--c--globals--spacings--sm) 0;
+      `}
+    >
+      {logos.map((logo, index) => (
+        <LogoItem
+          key={`${logo.src}-${index}`}
+          logo={logo}
+          size={size}
+          grayscale={grayscale}
+        />
+      ))}
     </Box>
   );
 };

@@ -14,7 +14,7 @@ export interface Logo {
   href: string;
 }
 
-export const LOGO_DISPLAYS = ['scroll', 'static'] as const;
+export const LOGO_DISPLAYS = ['scroll', 'rows', 'rotate', 'static'] as const;
 export type LogoDisplay = (typeof LOGO_DISPLAYS)[number];
 
 export const LOGO_SPEEDS = ['slow', 'medium', 'fast'] as const;
@@ -28,6 +28,13 @@ export const SPEED_PX: Record<LogoSpeed, number> = {
   slow: 25,
   medium: 45,
   fast: 70,
+};
+
+/** Time between two logos of the rotating grid changing */
+export const ROTATE_MS: Record<LogoSpeed, number> = {
+  slow: 3500,
+  medium: 2500,
+  fast: 1600,
 };
 
 /** Height of a logo, on a phone and on a wide screen */
@@ -117,3 +124,58 @@ export const moveLogo = (logos: Logo[], index: number, by: number) => {
  */
 export const copiesToFill = (visibleWidth: number, rowWidth: number) =>
   rowWidth > 0 ? Math.max(2, Math.ceil(visibleWidth / rowWidth) + 1) : 2;
+
+/**
+ * The two strips of the two-row display: every other logo in each. With
+ * fewer than four logos both strips show them all, the second one in the
+ * other order and hidden from screen readers, as the first is read out.
+ */
+export const twoRows = (
+  logos: Logo[],
+): [Logo[], { logos: Logo[]; repeated: boolean }] => {
+  if (logos.length < 4) {
+    return [logos, { logos: [...logos].reverse(), repeated: true }];
+  }
+  return [
+    logos.filter((_, index) => index % 2 === 0),
+    { logos: logos.filter((_, index) => index % 2 === 1), repeated: false },
+  ];
+};
+
+/** How many spots the rotating grid has at a width: 2 on a phone, up to 6. */
+export const slotsFor = (width: number, size: LogoSize, count: number) => {
+  const spot = SIZE_PX[size].wide * 3;
+  const fit = width > 0 ? Math.floor(width / spot) : 4;
+  return Math.max(1, Math.min(count, Math.max(2, Math.min(6, fit))));
+};
+
+export interface Rotation {
+  /** The logo shown in each spot */
+  shown: number[];
+  /** How many logos were changed so far: the next spot is this one's */
+  turn: number;
+  /** The logo to show next, unless it is already on screen */
+  next: number;
+}
+
+/** The first logos in the spots, the next one waiting. */
+export const startRotation = (slots: number): Rotation => ({
+  shown: [...Array(slots).keys()],
+  turn: 0,
+  next: slots,
+});
+
+/** The grid with its next spot showing the next logo not on screen. */
+export const nextRotation = (rotation: Rotation, count: number): Rotation => {
+  const { shown, turn } = rotation;
+  if (!shown.length || count <= shown.length) {
+    return rotation;
+  }
+  let candidate = rotation.next % count;
+  while (shown.includes(candidate)) {
+    candidate = (candidate + 1) % count;
+  }
+  const next = [...shown];
+  next[turn % shown.length] = candidate;
+  return { shown: next, turn: turn + 1, next: (candidate + 1) % count };
+};

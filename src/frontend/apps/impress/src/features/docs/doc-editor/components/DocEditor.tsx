@@ -21,6 +21,12 @@ import { useResponsiveStore } from '@/stores';
 import { useCollaboration } from '../hook/useCollaboration';
 
 import { BlockNoteEditor, BlockNoteReader } from './BlockNoteEditor';
+import {
+  BlockVisibilityStyle,
+  VisibilityPreviewBanner,
+  VisibleContentReader,
+  usePreviewAudience,
+} from './BlockVisibility';
 
 const DOCS_EDITOR_CLASS = '--docs--doc-editor';
 
@@ -90,7 +96,9 @@ export const DocEditor = ({ doc }: DocEditorProps) => {
   const readOnly = !useIsDocEditable(doc);
   // the collaboration providers are built from this too: a reader publishes no
   // presence, on either transport
-  useCollaboration(doc.id, readOnly);
+  // Collaborators: who is not signed in reads a copy of the page instead of
+  // its live document (see BlockVisibility), and opens no connection
+  useCollaboration(isLiveContent(doc) ? doc.id : '', readOnly);
   const { trackEvent } = useAnalytics();
   const [hasTracked, setHasTracked] = useState(false);
   const { authenticated } = useAuth();
@@ -149,11 +157,30 @@ interface DocCoreEditorProps {
   readOnly: boolean;
 }
 
+/** Collaborators: whether this page is read from its live document. */
+export const isLiveContent = (doc: Doc) => doc.abilities.content_live !== false;
+
 export const DocCoreEditor = ({ doc, readOnly }: DocCoreEditorProps) => {
   const { provider, isReady } = useProviderStore();
   const isProviderReady = isReady && provider;
   const showContent = !!(isProviderReady && provider?.roomname === doc.id);
   const { skeletonVisible, isFadingOut } = useSkeletonFadeOut(showContent);
+  const previewAudience = usePreviewAudience(doc.id);
+
+  // Collaborators: the page as one audience sees it
+  if (previewAudience) {
+    return (
+      <>
+        <VisibilityPreviewBanner audience={previewAudience} />
+        <VisibleContentReader doc={doc} audience={previewAudience} />
+      </>
+    );
+  }
+
+  // Collaborators: no live document, a copy without what is not for them
+  if (!isLiveContent(doc)) {
+    return <VisibleContentReader doc={doc} />;
+  }
 
   if (skeletonVisible || !isProviderReady || provider?.roomname !== doc.id) {
     return (
@@ -168,12 +195,20 @@ export const DocCoreEditor = ({ doc, readOnly }: DocCoreEditorProps) => {
 
   if (readOnly) {
     return (
-      <BlockNoteReader
-        initialContent={provider.doc.getXmlFragment('document-store')}
-        docId={doc.id}
-      />
+      <>
+        <BlockVisibilityStyle ydoc={provider.doc} isEditing={false} />
+        <BlockNoteReader
+          initialContent={provider.doc.getXmlFragment('document-store')}
+          docId={doc.id}
+        />
+      </>
     );
   }
 
-  return <BlockNoteEditor doc={doc} provider={provider} />;
+  return (
+    <>
+      <BlockVisibilityStyle ydoc={provider.doc} isEditing />
+      <BlockNoteEditor doc={doc} provider={provider} />
+    </>
+  );
 };

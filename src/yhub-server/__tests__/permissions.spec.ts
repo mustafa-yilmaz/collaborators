@@ -19,6 +19,7 @@ import {
 import {
   adminDocumentPermissions,
   browserDocumentPermissions,
+  mayOpenLiveDocument,
   publicGlobalPermissions,
   resolveHistoryFrom,
 } from '../src/permissions.js';
@@ -321,5 +322,31 @@ describe('resolveHistoryFrom', () => {
         created_at: '1970-01-01T00:00:00Z',
       })),
     ).toBe(null);
+  });
+});
+
+describe('the live document (Collaborators: block visibility)', () => {
+  it('is opened by whoever may retrieve the document', () => {
+    expect(mayOpenLiveDocument({ retrieve: true, content_live: true })).toBe(
+      true,
+    );
+  });
+
+  it('is refused to a reader the backend hands a filtered copy', () => {
+    expect(mayOpenLiveDocument({ retrieve: true, content_live: false })).toBe(
+      false,
+    );
+  });
+
+  it('is refused without read access, whatever content_live says', () => {
+    expect(mayOpenLiveDocument({ retrieve: false, content_live: true })).toBe(
+      false,
+    );
+    expect(mayOpenLiveDocument(null)).toBe(false);
+    expect(mayOpenLiveDocument(undefined)).toBe(false);
+  });
+
+  it('keeps the old rule for a backend that does not name it', () => {
+    expect(mayOpenLiveDocument({ retrieve: true })).toBe(true);
   });
 });

@@ -19,6 +19,8 @@ import TableHeaderColumnIcon from '@/icons/table-header-column.svg';
 import TableHeaderRowIcon from '@/icons/table-header-row.svg';
 import TrashIcon from '@/icons/trash.svg';
 
+import { BlockVisibilityItem } from '../BlockVisibility/BlockVisibilityItem';
+
 import { LinkToBlockItem } from './LinkToBlockItem';
 import { MoveBlockItems } from './MoveBlockItems';
 import { SideMenuSeparator } from './SideMenuSeparator';
@@ -44,6 +46,8 @@ export const DocsDragHandleMenu = () => {
       <MoveBlockItems />
       <SideMenuSeparator />
       <LinkToBlockItem />
+      {/* Collaborators: who sees the block */}
+      <BlockVisibilityItem />
       <PresentBlockItem />
       <SideMenuSeparator typeDisplay="table" />
       <TableRowHeaderItem>

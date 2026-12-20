@@ -1,6 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import * as Y from 'yjs';
 
+import { useVisibleContentStore } from '@/docs/doc-editor/components/BlockVisibility/useVisibleContentStore';
 import { useProviderStore } from '@/docs/doc-management/stores/useProviderStore';
 
 /**
@@ -29,7 +30,14 @@ export const setTableOfContents = (ydoc: Y.Doc, isOn: boolean) => {
  */
 export const usePageTableOfContents = (docId?: string) => {
   const provider = useProviderStore((state) => state.provider);
-  const ydoc = docId && provider?.roomname === docId ? provider.doc : null;
+  // Collaborators: or the copy read instead of the live page (see BlockVisibility)
+  const visibleContent = useVisibleContentStore();
+  const ydoc =
+    docId && provider?.roomname === docId
+      ? provider.doc
+      : docId && visibleContent.docId === docId
+        ? (visibleContent.ydoc ?? null)
+        : null;
 
   const subscribe = useCallback(
     (onChange: () => void) => {

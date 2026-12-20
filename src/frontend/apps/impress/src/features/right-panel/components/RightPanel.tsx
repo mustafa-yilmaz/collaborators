@@ -4,6 +4,7 @@ import { css } from 'styled-components';
 
 import { Box } from '@/components';
 import { CommentSideBar } from '@/features/docs/doc-comments/components/CommentSideBar';
+import { useVisibleContentStore } from '@/features/docs/doc-editor/components/BlockVisibility/useVisibleContentStore';
 import { useDocStore, useProviderStore } from '@/features/docs/doc-management';
 import { TableContentSideBar } from '@/features/docs/doc-table-content/components/TableContentSideBar';
 import { usePageTableOfContents } from '@/features/docs/doc-table-content/hooks/usePageTableOfContents';
@@ -21,7 +22,11 @@ export const RightPanel = () => {
   const { setIsPanelOpen, isPanelOpen, activePanel } = useRightPanelStore();
   const { isMobile } = useResponsiveStore();
   const { provider, isReady } = useProviderStore();
-  const isProviderReady = isReady && provider && provider?.roomname === doc?.id;
+  // Collaborators: or the copy read instead of the live page (see BlockVisibility)
+  const visibleContentDocId = useVisibleContentStore((state) => state.docId);
+  const isProviderReady =
+    (isReady && provider && provider?.roomname === doc?.id) ||
+    (!!doc && visibleContentDocId === doc.id);
   const { restoreFocus } = useFocusStore();
   const { isRight: isMirrored } = useSidebarSide();
 

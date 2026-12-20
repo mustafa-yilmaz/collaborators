@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import * as Y from 'yjs';
+
+import {
+  BLOCK_VISIBILITY_KEY,
+  badgesCss,
+  getBlockVisibility,
+  hiddenBlocksCss,
+  readVisibilities,
+  setBlockVisibility,
+} from '../visibility';
+
+const LABELS = { public: 'Public link only', 'signed-in': 'Signed-in only' };
+
+describe('block visibility', () => {
+  it('is everyone unless chosen, and kept in the page', () => {
+    const ydoc = new Y.Doc();
+    expect(getBlockVisibility(ydoc, 'a')).toBe('everyone');
+
+    setBlockVisibility(ydoc, 'a', 'signed-in');
+    setBlockVisibility(ydoc, 'b', 'public');
+    expect(readVisibilities(ydoc)).toEqual({ a: 'signed-in', b: 'public' });
+    expect(ydoc.getMap(BLOCK_VISIBILITY_KEY).get('a')).toBe('signed-in');
+
+    setBlockVisibility(ydoc, 'a', 'everyone');
+    expect(getBlockVisibility(ydoc, 'a')).toBe('everyone');
+    expect(ydoc.getMap(BLOCK_VISIBILITY_KEY).has('a')).toBe(false);
+  });
+
+  it('ignores values it does not know', () => {
+    const ydoc = new Y.Doc();
+    ydoc.getMap(BLOCK_VISIBILITY_KEY).set('a', 'nobody');
+    expect(readVisibilities(ydoc)).toEqual({});
+    expect(getBlockVisibility(ydoc, 'a')).toBe('everyone');
+  });
+
+  it('hides from each audience the blocks kept for the other one', () => {
+    const visibilities = { a: 'signed-in', b: 'public' } as const;
+
+    const signedIn = hiddenBlocksCss(visibilities, 'signed-in');
+    expect(signedIn).toContain('.bn-block-outer[data-id="b"]');
+    expect(signedIn).not.toContain('"a"');
+    expect(signedIn).toContain('display: none');
+
+    const visitors = hiddenBlocksCss(visibilities, 'public');
+    expect(visitors).toContain('.bn-block-outer[data-id="a"]');
+    expect(visitors).not.toContain('"b"');
+
+    expect(hiddenBlocksCss({}, 'public')).toBe('');
+  });
+
+  it('marks the blocks kept for one audience while editing', () => {
+    const css = badgesCss({ a: 'signed-in', b: 'public' }, LABELS);
+    expect(css).toContain('.bn-block[data-id="a"]::after');
+    expect(css).toContain('"Signed-in only"');
+    expect(css).toContain('"Public link only"');
+    expect(badgesCss({}, LABELS)).toBe('');
+  });
+
+  it('leaves out ids that are not block ids', () => {
+    const css = hiddenBlocksCss({ 'a"] {} body {': 'public' }, 'signed-in');
+    expect(css).toBe('');
+  });
+});

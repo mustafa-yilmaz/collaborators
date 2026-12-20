@@ -67,6 +67,7 @@ import {
 import {
   adminDocumentPermissions,
   browserDocumentPermissions,
+  mayOpenLiveDocument,
   publicGlobalPermissions,
   resolveHistoryFrom,
 } from './permissions.js';
@@ -268,7 +269,9 @@ const auth = createAuthPlugin<AppAuthInfo>({
         docid,
         user,
       );
-      if (!abilities.retrieve) {
+      // Collaborators: a reader who is not signed in reads a copy of the
+      // document from the backend, without its signed-in-only blocks
+      if (!mayOpenLiveDocument(abilities)) {
         return null;
       }
       // the backend has already decided the caller may read this document; the

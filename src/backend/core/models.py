@@ -1696,8 +1696,15 @@ class Document(MP_Node, BaseModel):
             "children_list": can_get,
             "children_create": can_create_children,
             "collaboration_auth": can_get,
+            # Collaborators: whether the collaboration server may hand over the
+            # live document. Not to readers who are not signed in: blocks may be
+            # kept for signed-in people (core.block_visibility), so they read a
+            # copy without them (`visible_content`). Someone who may edit the
+            # page through its link needs the live document all the same.
+            "content_live": can_get and (user.is_authenticated or can_update),
             "comment": can_comment,
             "formatted_content": can_get,
+            "visible_content": can_get,
             "cors_proxy": can_get,
             "descendants": can_get,
             "destroy": can_destroy,

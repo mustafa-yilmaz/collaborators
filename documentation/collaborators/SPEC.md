@@ -269,6 +269,16 @@ See **section 3**: it is the largest single piece of work.
     - Routing: the proxy serves the frontend, `/api`, `/media` and the collaboration websocket on them too (or allows their origins).
 - The wiki's page tree is hidden until the reader shows it, as in the app.
 
+**Built 2026-12-20: who sees each block.**
+- Every block (anything the slash menu adds, now or later) has a **Visibility** in its ⋮⋮ menu: *Everyone* (the default), *Public link only* (people opening the page without signing in) or *Signed-in only*. A block's sub-blocks go with it. While editing, blocks kept for one audience carry a badge.
+  - Kept in the page's Yjs document (`block-visibility` map, block id → `public` | `signed-in`), so it follows the page, its history and its copies.
+- **Signed-in-only blocks never reach people who are not signed in.** Those readers are not given the live document any more (`content_live` ability; the collaboration server refuses them on every route) but a copy the backend builds without those blocks (`GET documents/<id>/visible-content/`, `core/block_visibility.py`), read again every 30 seconds (cached `COLLABORATORS_VISIBLE_CONTENT_CACHE` seconds, 10 by default). The copy is built element by element, so nothing deleted travels in it either.
+  - The same copy is used for `formatted-content`, the text searched in wikis (`text_content`, which so leaves those blocks out of the platform search too) and the fixed versions of wikis.
+  - Exception: a page anyone with the link may **edit** gives them the live document, so they see every block; the Visibility menu says so.
+  - Not covered: the files of an image, PDF or presentation block kept for signed-in people stay reachable by their (unguessable) address to whoever already has it.
+- *Public link only* blocks are public anyway: the browser hides them from signed-in readers of the live page.
+- **Preview** (a page's "…" menu, for its editors): *Preview the public link view* shows the very copy readers who are not signed in get; the banner switches to the signed-in view, or exits.
+
 
 ---
 

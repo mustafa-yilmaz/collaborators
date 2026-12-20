@@ -3,6 +3,7 @@
  * its Y.Doc (exports, printing): a loopTable block becomes a regular table
  * block holding the displayed values.
  */
+import { useVisibleContentStore } from '@/features/docs/doc-editor/components/BlockVisibility/useVisibleContentStore';
 import { useProviderStore } from '@/features/docs/doc-management/stores/useProviderStore';
 
 import { formatCell } from './format';
@@ -41,7 +42,10 @@ const styledText = (text: string, format?: CellFormat) => [
 export const getLoopTableSnapshot = (
   tableId: string | undefined,
 ): TableSnapshot | undefined => {
-  const ydoc = useProviderStore.getState().provider?.doc;
+  // Collaborators: or the copy read instead of the live page (see BlockVisibility)
+  const ydoc =
+    useProviderStore.getState().provider?.doc ??
+    useVisibleContentStore.getState().ydoc;
   if (!ydoc || !tableId) {
     return undefined;
   }

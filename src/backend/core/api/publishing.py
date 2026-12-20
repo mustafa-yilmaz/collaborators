@@ -30,7 +30,7 @@ from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 
-from core import choices, models
+from core import block_visibility, choices, models
 from core.api import permissions
 from core.api.filters import remove_accents
 from core.services.yhub_services import YHubError, YHubService
@@ -533,7 +533,13 @@ class SpaceWikiReleaseView(SpaceWikiView):
         contents = {}
         try:
             for page_id in page_ids:
-                contents[page_id] = service.get_ydoc(pages[page_id]) or b""
+                # a fixed version is public: no signed-in-only block in it
+                update = service.get_ydoc(pages[page_id])
+                contents[page_id] = (
+                    block_visibility.filter_update(update, block_visibility.PUBLIC)
+                    if update
+                    else b""
+                )
         except YHubError as err:
             raise drf.exceptions.APIException(
                 _("The pages could not be read. Try again in a moment.")

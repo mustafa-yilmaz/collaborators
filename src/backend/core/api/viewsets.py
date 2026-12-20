@@ -2,6 +2,7 @@
 
 # pylint: disable=too-many-lines
 
+import base64
 import ipaddress
 import json
 import logging
@@ -47,6 +48,7 @@ from treebeard.exceptions import InvalidMoveToDescendant
 
 from core import (
     authentication,
+    block_visibility,
     choices,
     enums,
     models,
@@ -2672,6 +2674,58 @@ class DocumentViewSet(
     @drf.decorators.action(
         detail=True,
         methods=["get"],
+        url_path="visible-content",
+    )
+    def visible_content(self, request, pk=None):
+        """
+        Collaborators: the page as one audience sees it, as a Yjs update
+        (base64), with the blocks that audience may not see left out (see
+        core.block_visibility).
+
+        Who is not signed in always gets the public copy: it is what they read
+        instead of the live document. Signed-in people may ask for either
+        (`?audience=public` or `signed-in`), to preview the page.
+        """
+        document = self.get_object()
+        audience = request.query_params.get("audience") or block_visibility.audience_of(
+            request.user
+        )
+        if audience not in block_visibility.AUDIENCES:
+            raise drf.exceptions.ValidationError(
+                {"audience": "Must be one of: public, signed-in"}
+            )
+        if not request.user.is_authenticated:
+            audience = block_visibility.PUBLIC
+
+        # many visitors of a public page share one read of it
+        cache_key = f"visible-content:{document.pk}:{audience}"
+        content = cache.get(cache_key)
+        if content is None:
+            try:
+                update = YHubService().get_ydoc(document)
+            except YHubError as err:
+                logger.error("Error getting content for document %s: %s", pk, err)
+                return drf_response.Response(
+                    {"error": "Failed to get document content"},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                )
+            content = base64.b64encode(
+                block_visibility.filter_update(update, audience)
+            ).decode()
+            cache.set(cache_key, content, settings.COLLABORATORS_VISIBLE_CONTENT_CACHE)
+
+        return drf_response.Response(
+            {
+                "id": str(document.id),
+                "audience": audience,
+                "content": content,
+                "updated_at": document.updated_at,
+            }
+        )
+
+    @drf.decorators.action(
+        detail=True,
+        methods=["get"],
         url_path="formatted-content",
         name="Convert document content to different formats",
     )
@@ -2704,6 +2758,10 @@ class DocumentViewSet(
                 {"error": "Failed to get document content"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
+        # Collaborators: who is not signed in gets no signed-in-only block
+        if update is not None and not request.user.is_authenticated:
+            update = block_visibility.for_audience(update, block_visibility.PUBLIC)
 
         content = None
         if update is not None:

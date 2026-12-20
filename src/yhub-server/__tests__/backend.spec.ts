@@ -219,7 +219,12 @@ describe('the resolve* lookups', () => {
     await expect(
       resolveAbilities(noYhub, 'docs', docid, user),
     ).resolves.toEqual({
-      abilities: { retrieve: true, update: false, versions_list: undefined },
+      abilities: {
+        retrieve: true,
+        update: false,
+        versions_list: undefined,
+        content_live: undefined,
+      },
       identified: true,
     });
     expect(fetchMock.mock.calls[0][0]).toBe(

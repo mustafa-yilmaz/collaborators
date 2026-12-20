@@ -55,15 +55,16 @@ def _visibilities(doc):
 
 
 def _copy_text(source, target):
-    """Copy a (Xml)Text with its formatting and embeds."""
-    index = 0
+    """
+    Copy a (Xml)Text with its formatting and embeds. Each run goes at the end
+    of the target, measured in the target's own units (pycrdt counts UTF-8
+    bytes, not Python characters).
+    """
     for content, attrs in source.diff():
         if isinstance(content, str):
-            target.insert(index, content, attrs or None)
-            index += len(content)
+            target.insert(len(target), content, attrs or None)
         else:
-            target.insert_embed(index, _plain(content), attrs or None)
-            index += 1
+            target.insert_embed(len(target), _plain(content), attrs or None)
 
 
 def _plain(value):

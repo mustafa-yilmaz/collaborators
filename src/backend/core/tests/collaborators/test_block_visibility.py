@@ -147,6 +147,23 @@ def test_block_visibility_for_audience_keeps_an_update_hiding_nothing():
     assert block_visibility.for_audience(b"", "public") == b""
 
 
+def test_block_visibility_copy_keeps_non_ascii_text_in_order():
+    """Accented text before a formatted run stays before it."""
+    doc = pycrdt.Doc()
+    fragment = doc.get(block_visibility.FRAGMENT, type=pycrdt.XmlFragment)
+    paragraph = fragment.children.append(pycrdt.XmlElement("paragraph"))
+    text = paragraph.children.append(pycrdt.XmlText())
+    text.insert(0, "Çay é ")
+    text.insert(len(text), "B", {"bold": {}})
+    text.insert(len(text), " ğ")
+    source = str(fragment)
+
+    xml, _tables, _settings = read(
+        block_visibility.filter_update(doc.get_update(), "public")
+    )
+    assert xml == source == "<paragraph>Çay é <bold>B</bold> ğ</paragraph>"
+
+
 def test_block_visibility_copy_is_stable():
     """The same page gives the same copy, so pollers rebuild nothing."""
     update = make_page(VISIBILITY)

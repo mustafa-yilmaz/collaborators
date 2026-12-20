@@ -87,3 +87,20 @@ describe('headings of hidden blocks', () => {
     ]);
   });
 });
+
+describe('withoutHiddenBlocks', () => {
+  it('leaves out hidden blocks and what they hold, at any depth', async () => {
+    const { hiddenBlockIds, withoutHiddenBlocks } =
+      await import('../visibility');
+    const hidden = hiddenBlockIds({ b: 'public', c: 'signed-in' }, 'signed-in');
+    const blocks = [
+      { id: 'a', children: [{ id: 'b', children: [{ id: 'x' }] }] },
+      { id: 'b' },
+      { id: 'c' },
+    ];
+    expect(withoutHiddenBlocks(blocks, hidden)).toEqual([
+      { id: 'a', children: [] },
+      { id: 'c' },
+    ]);
+  });
+});

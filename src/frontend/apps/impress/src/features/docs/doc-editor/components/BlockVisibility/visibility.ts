@@ -169,3 +169,34 @@ ${badge} {
   })
     .filter(Boolean)
     .join('\n');
+
+/** The ids of the blocks a page hides from `audience`. */
+export const hiddenBlockIds = (
+  visibilities: Visibilities,
+  audience: Audience,
+): Set<string> => {
+  const hidden = otherAudience(audience);
+  return new Set(
+    Object.entries(visibilities)
+      .filter(([, value]) => value === hidden)
+      .map(([blockId]) => blockId),
+  );
+};
+
+/** Blocks without the hidden ones, nor what those hold. */
+export const withoutHiddenBlocks = <T extends { id: string; children?: T[] }>(
+  blocks: T[],
+  hiddenIds: Set<string>,
+): T[] =>
+  hiddenIds.size
+    ? blocks
+        .filter((block) => !hiddenIds.has(block.id))
+        .map((block) =>
+          block.children?.length
+            ? {
+                ...block,
+                children: withoutHiddenBlocks(block.children, hiddenIds),
+              }
+            : block,
+        )
+    : blocks;

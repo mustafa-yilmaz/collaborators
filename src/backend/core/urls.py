@@ -18,6 +18,7 @@ from core.api import (
     page_signups,
     people,
     platform,
+    presentations,
     profiles,
     publishing,
     registrations,
@@ -65,6 +66,11 @@ document_related_router.register(
     "invitations",
     viewsets.InvitationViewset,
     basename="invitations",
+)
+document_related_router.register(
+    "user-groups",
+    workspaces.DocumentUserGroupViewSet,
+    basename="document_user_groups",
 )
 document_related_router.register(
     "threads",
@@ -220,11 +226,59 @@ urlpatterns = [
                 ),
                 path("platform/settings/", platform.PlatformSettingsView.as_view()),
                 path("platform/blocked/", platform.BlockedEmailListView.as_view()),
+                path("platform/places/", platform.PlacesView.as_view()),
+                path("platform/add-to-places/", platform.AddToPlacesView.as_view()),
                 path(
                     "platform/blocked/<uuid:blocked_id>/",
                     platform.BlockedEmailView.as_view(),
                 ),
                 path("collaborations/", collaborations.CollaborationsView.as_view()),
+                # Collaborators: HTML presentations shown in pages
+                path("presentations/", presentations.PresentationListView.as_view()),
+                path(
+                    "presentations/storage/",
+                    presentations.PresentationStorageView.as_view(),
+                ),
+                path(
+                    "presentations/upload/<str:token>/",
+                    presentations.PresentationUploadView.as_view(),
+                ),
+                path(
+                    "presentations/<uuid:pk>/",
+                    presentations.PresentationDetailView.as_view(),
+                ),
+                path(
+                    "presentations/<uuid:pk>/file/",
+                    presentations.PresentationFileView.as_view(),
+                ),
+                path(
+                    "presentations/guide/",
+                    presentations.PresentationGuideView.as_view(),
+                ),
+                path(
+                    "presentations/<uuid:pk>/pdf-file/",
+                    presentations.PresentationPdfFileView.as_view(),
+                ),
+                path(
+                    "presentations/<uuid:pk>/slides/",
+                    presentations.PresentationSlidesView.as_view(),
+                ),
+                path(
+                    "presentations/<uuid:pk>/content/",
+                    presentations.PresentationContentView.as_view(),
+                ),
+                path(
+                    "presentations/<uuid:pk>/versions/",
+                    presentations.PresentationVersionsView.as_view(),
+                ),
+                path(
+                    "presentations/<uuid:pk>/versions/<uuid:version_id>/restore/",
+                    presentations.PresentationRestoreView.as_view(),
+                ),
+                path(
+                    "presentations/<uuid:pk>/pdf/",
+                    presentations.PresentationPdfView.as_view(),
+                ),
                 path("search/", search.SearchView.as_view()),
                 path(
                     "workspaces/<uuid:workspace_id>/favorite/",

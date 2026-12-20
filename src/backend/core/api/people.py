@@ -11,7 +11,7 @@ from rest_framework.views import APIView
 from core import models
 from core.api import permissions
 from core.api.filters import remove_accents
-from core.api.profiles import Viewer
+from core.api.profiles import Viewer, emails_seen_by
 from core.api.serializers import UserSerializer
 from core.choices import WORKSPACE_PRIVILEGED_ROLES
 from core.utils.users import findable_user_ids, users_sharing_documents_with
@@ -26,39 +26,45 @@ class KnownPeopleView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        """The people the requester works with whose name or email match."""
-        closeness = users_sharing_documents_with(request.user.id)
+        """
+        The people the requester works with whose name or email match, each
+        with the address their profile shows the requester.
+        """
+        me = request.user
+        closeness = users_sharing_documents_with(me.id)
         query = remove_accents((request.query_params.get("q") or "").strip()).lower()
-        people = [
-            person
-            for person in models.User.objects.filter(
-                id__in=list(closeness), is_active=True
+        others = list(
+            models.User.objects.filter(id__in=list(closeness), is_active=True)
+        )
+        emails = emails_seen_by(me, [me, *others], closeness)
+
+        def matches(person):
+            return (
+                not query
+                or query in remove_accents(person.full_name or "").lower()
+                or query in (person.email or "").lower()
+                or query in emails[person.id].lower()
             )
-            if not query
-            or query in remove_accents(person.full_name or "").lower()
-            or query in (person.email or "").lower()
-        ]
+
+        people = [person for person in others if matches(person)]
         people.sort(key=lambda person: closeness[person.id], reverse=True)
         # Oneself first: to mention oneself, or take a row in a Person cell
-        me = request.user
-        if (
-            not query
-            or query in remove_accents(me.full_name or "").lower()
-            or query in (me.email or "").lower()
-        ):
+        if matches(me):
             people.insert(0, me)
-        return drf.response.Response(
-            UserSerializer(people[:PEOPLE_LIMIT], many=True).data
-        )
+        people = people[:PEOPLE_LIMIT]
+        data = UserSerializer(people, many=True).data
+        for person, item in zip(people, data, strict=True):
+            item["email"] = emails[person.id]
+        return drf.response.Response(data)
 
 
 class PersonCardView(APIView):
     """
     GET /api/v1.0/people/<id>/ — the card shown when hovering a mention.
 
-    For someone the requester works with: their name, email, the workspaces
-    they share and their groups there. For anyone else, only the name (which
-    the mention shows anyway).
+    For someone the requester works with: their name, the address their
+    profile shows the requester, the workspaces they share and their groups
+    there. For anyone else, only the name (which the mention shows anyway).
     """
 
     permission_classes = [permissions.IsAuthenticated]
@@ -79,7 +85,8 @@ class PersonCardView(APIView):
             "workspaces": [],
             "groups": [],
         }
-        known = person.id == me.id or person.id in users_sharing_documents_with(me.id)
+        colleague_ids = users_sharing_documents_with(me.id)
+        known = person.id == me.id or person.id in colleague_ids
         if not known:
             return drf.response.Response(card)
         shared = models.Workspace.objects.filter(accesses__user=me).filter(
@@ -88,7 +95,7 @@ class PersonCardView(APIView):
         card.update(
             {
                 "known": True,
-                "email": person.email or "",
+                "email": emails_seen_by(me, [person], colleague_ids)[person.id],
                 "workspaces": [
                     {"id": str(workspace.id), "name": workspace.name}
                     for workspace in shared.distinct().order_by("name")
@@ -116,8 +123,9 @@ class TeamCardView(APIView):
     group (team string "group:<id>", "workspace:<id>" for all the members of
     a workspace, or "workspace-admins:<id>").
 
-    People of the group's workspace see who is in it (managers first); anyone
-    else only the group's name, which the mention shows anyway.
+    People of the group's workspace (those who can see its page or space,
+    for the user groups of a page or a space) see who is in it (managers
+    first); anyone else only the group's name, which the mention shows anyway.
     """
 
     permission_classes = [permissions.IsAuthenticated]
@@ -129,23 +137,29 @@ class TeamCardView(APIView):
         if kind == models.TEAM_GROUP:
             group = (
                 models.Group.objects.filter(id=obj_id)
-                .select_related("workspace")
+                .select_related("workspace", "document")
                 .first()
             )
             workspace = group.workspace if group else None
         elif kind is not None:
             workspace = models.Workspace.objects.filter(id=obj_id).first()
-        if workspace is None:
+        in_document = group is not None and group.document_id is not None
+        if workspace is None and not in_document:
             raise drf.exceptions.NotFound()
 
         me = request.user
-        known = workspace.accesses.filter(user=me).exists()
+        known = (
+            group.get_abilities(me)["retrieve"]
+            if in_document
+            else workspace.accesses.filter(user=me).exists()
+        )
         card = {
             "team": team,
             "kind": group.kind if group else kind,
             "name": group.name if group else "",
             "known": known,
             "workspace": None,
+            "place": None,
             "member_count": 0,
             "members": [],
         }
@@ -179,7 +193,24 @@ class TeamCardView(APIView):
         )
         card.update(
             {
-                "workspace": {"id": str(workspace.id), "name": workspace.name},
+                "workspace": (
+                    {"id": str(workspace.id), "name": workspace.name}
+                    if workspace
+                    else None
+                ),
+                "place": (
+                    {
+                        "kind": "workspace",
+                        "id": str(workspace.id),
+                        "name": workspace.name,
+                    }
+                    if workspace
+                    else {
+                        "kind": group.document.kind,
+                        "id": str(group.document_id),
+                        "name": group.place_name,
+                    }
+                ),
                 "member_count": len(people),
                 "members": [
                     {
@@ -212,14 +243,17 @@ class PeopleDirectoryView(APIView):
         closeness = users_sharing_documents_with(me.id)
         open_ids = set(findable_user_ids()) - set(closeness) - {me.id}
         query = remove_accents((request.query_params.get("q") or "").strip()).lower()
+        candidates = list(
+            models.User.objects.filter(id__in=[*closeness, *open_ids], is_active=True)
+        )
+        emails = emails_seen_by(me, candidates, closeness)
         people = [
             person
-            for person in models.User.objects.filter(
-                id__in=[*closeness, *open_ids], is_active=True
-            )
+            for person in candidates
             if not query
             or query in remove_accents(person.full_name or "").lower()
             or query in (person.email or "").lower()
+            or query in emails[person.id].lower()
         ]
         known = sorted(
             (person for person in people if person.id in closeness),
@@ -252,11 +286,13 @@ class PeopleDirectoryView(APIView):
         for person in people:
             profile = profiles.get(person.id) or models.UserProfile(user=person)
             relation = Viewer(person, me)
+            # known already: not looked up again for each person
+            relation.is_colleague = person.id in closeness
             result.append(
                 {
                     "id": str(person.id),
                     "full_name": person.full_name or "",
-                    "email": person.email if relation.can_see(profile, "email") else "",
+                    "email": emails[person.id],
                     "headline": profile.headline
                     if relation.can_see(profile, "headline")
                     else "",

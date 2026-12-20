@@ -21,6 +21,7 @@ describe('GroupHoverCard', () => {
       name: 'Q4 Launch',
       known: true,
       workspace: { id: 'w-1', name: 'Acme' },
+      place: { kind: 'workspace', id: 'w-1', name: 'Acme' },
       member_count: 3,
       members: [
         {
@@ -88,7 +89,7 @@ describe('GroupHoverCard', () => {
 
     expect(
       await screen.findByText(
-        'Only people of this group’s workspace see who is in it.',
+        'Only people of this user group’s workspace see who is in it.',
       ),
     ).toBeInTheDocument();
     expect(

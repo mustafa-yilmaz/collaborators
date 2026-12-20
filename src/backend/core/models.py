@@ -588,11 +588,12 @@ class User(AbstractBaseUser, BaseModel, auth_models.PermissionsMixin):
     @staticmethod
     def refresh_teams(user_id):
         """Recompute and store the teams of a user from their memberships."""
+        # The user groups of pages and spaces are for mentions only: no team
         teams = [
             make_team(TEAM_GROUP, group_id)
-            for group_id in GroupMembership.objects.filter(user_id=user_id).values_list(
-                "group_id", flat=True
-            )
+            for group_id in GroupMembership.objects.filter(
+                user_id=user_id, group__workspace__isnull=False
+            ).values_list("group_id", flat=True)
         ]
         for workspace_id, role in WorkspaceAccess.objects.filter(
             user_id=user_id
@@ -1758,11 +1759,14 @@ class Document(MP_Node, BaseModel):
             except smtplib.SMTPException as exception:
                 logger.error("invitation to %s was not sent: %s", emails, exception)
 
-    def send_invitation_email(self, email, role, sender, language=None, link=None):
+    def send_invitation_email(  # noqa: PLR0913  # pylint: disable=too-many-arguments
+        self, email, role, sender, language=None, *, link=None, logo_img=None
+    ):
         """
         Method allowing a user to send an email invitation to another user for a document.
 
-        Collaborators: `link`, to the page accepting an invitation by email.
+        Collaborators: `link`, to the page accepting an invitation by email,
+        and `logo_img`, the address of the space's or page's logo for it.
         """
         language = language or get_language()
         role = RoleChoices(role).label
@@ -1776,7 +1780,11 @@ class Document(MP_Node, BaseModel):
         with override(language):
             context = {
                 **(
-                    {"link": link, "button_label": _("Accept the invitation")}
+                    {
+                        "link": link,
+                        "button_label": _("Accept the invitation"),
+                        "item_logo_img": logo_img,
+                    }
                     if link
                     else {}
                 ),
@@ -2513,7 +2521,7 @@ class Mention(BaseModel):
                     name=sender_name, group=group, title=title
                 )
                 message = _(
-                    "{name} mentioned {group}, a group you belong to, in the "
+                    "{name} mentioned {group}, a user group you belong to, in the "
                     "following document:"
                 ).format(name=sender_name, group=group)
             elif self.thread_id:
@@ -2568,6 +2576,14 @@ class Invitation(BaseModel):
         related_name="invitations",
         blank=True,
         null=True,
+    )
+    # Collaborators: the email it was sent with (core.invitations)
+    bundle = models.ForeignKey(
+        "InvitationBundle",
+        on_delete=models.SET_NULL,
+        related_name="document_invitations",
+        null=True,
+        blank=True,
     )
 
     class Meta:
@@ -2839,14 +2855,33 @@ class WorkspaceAccess(BaseModel):
 
 class Group(BaseModel):
     """
-    A set of collaborators of a workspace: a team working on a task, or the
-    people of an organization. Any member can create a team; administrators
-    also create organizations. The creator manages their groups, like the
+    A user group: a set of collaborators that can be mentioned at once.
+
+    It belongs to a workspace, or to a page or a space (`document`), never
+    both. A workspace's user groups are a team working on a task or the
+    people of an organization: any member can create a team, administrators
+    also create organizations, and they can be given roles on spaces and
+    pages. Those of a page or a space are teams for mentions only: they never
+    give access (they are left out of `User.teams`). The page's owners and
+    administrators create them, anyone can be in them, and they are offered
+    on that page and every page below it. They stay attached to it, so they
+    follow it wherever it moves. The creator manages their groups, like the
     administrators.
     """
 
     workspace = models.ForeignKey(
-        Workspace, on_delete=models.CASCADE, related_name="groups"
+        Workspace,
+        on_delete=models.CASCADE,
+        related_name="groups",
+        null=True,
+        blank=True,
+    )
+    document = models.ForeignKey(
+        "Document",
+        on_delete=models.CASCADE,
+        related_name="user_groups",
+        null=True,
+        blank=True,
     )
     name = models.CharField(_("name"), max_length=100)
     kind = models.CharField(
@@ -2864,14 +2899,29 @@ class Group(BaseModel):
     class Meta:
         db_table = "collaborators_group"
         ordering = ("name",)
-        verbose_name = _("Group")
-        verbose_name_plural = _("Groups")
+        verbose_name = _("User group")
+        verbose_name_plural = _("User groups")
         constraints = [
             models.UniqueConstraint(
                 fields=["workspace", "name"],
                 name="unique_group_name_per_workspace",
                 violation_error_message=_(
-                    "A group with this name already exists in this workspace."
+                    "A user group with this name already exists in this workspace."
+                ),
+            ),
+            models.UniqueConstraint(
+                fields=["document", "name"],
+                name="unique_group_name_per_document",
+                violation_error_message=_(
+                    "A user group with this name already exists here."
+                ),
+            ),
+            models.CheckConstraint(
+                condition=models.Q(workspace__isnull=True)
+                ^ models.Q(document__isnull=True),
+                name="group_in_workspace_or_document",
+                violation_error_message=_(
+                    "A user group belongs to a workspace, or to a page or a space."
                 ),
             ),
         ]
@@ -2880,17 +2930,36 @@ class Group(BaseModel):
         return self.name
 
     @property
+    def place_name(self):
+        """The name of the workspace, page or space the group belongs to."""
+        if self.workspace_id:
+            return self.workspace.name
+        return self.document.title or str(_("Untitled page"))
+
+    @property
     def team(self):
         """The team string granting a role to this group on documents."""
         return make_team(TEAM_GROUP, self.id)
 
     def get_abilities(self, user):
         """
-        Workspace administrators and the group's creator manage the group;
+        Workspace administrators (the owners and administrators of the page
+        or space, for its groups) and the group's creator manage the group;
         group managers manage its members.
         """
-        role = self.workspace.get_role(user)
-        is_owner = role in WORKSPACE_PRIVILEGED_ROLES or (
+        if self.workspace_id:
+            role = self.workspace.get_role(user)
+            privileged = WORKSPACE_PRIVILEGED_ROLES
+        else:
+            # A fresh instance: a document from a request carries the roles
+            # of the requesting user
+            role = (
+                Document.objects.get(pk=self.document_id).get_role(user)
+                if user.is_authenticated
+                else None
+            )
+            privileged = PRIVILEGED_ROLES
+        is_owner = role in privileged or (
             role is not None
             and self.created_by_id is not None
             and self.created_by_id == user.id
@@ -2923,13 +2992,13 @@ class GroupMembership(BaseModel):
     class Meta:
         db_table = "collaborators_group_membership"
         ordering = ("-created_at",)
-        verbose_name = _("Group membership")
-        verbose_name_plural = _("Group memberships")
+        verbose_name = _("User group membership")
+        verbose_name_plural = _("User group memberships")
         constraints = [
             models.UniqueConstraint(
                 fields=["group", "user"],
                 name="unique_group_user",
-                violation_error_message=_("This user is already in this group."),
+                violation_error_message=_("This user is already in this user group."),
             ),
         ]
 
@@ -3321,8 +3390,12 @@ def get_team_label(team):
     """Return a human readable name for a team string, or the string itself."""
     kind, obj_id = parse_team(team)
     if kind == TEAM_GROUP:
-        group = Group.objects.filter(id=obj_id).select_related("workspace").first()
-        return f"{group.name} ({group.workspace.name})" if group else team
+        group = (
+            Group.objects.filter(id=obj_id)
+            .select_related("workspace", "document")
+            .first()
+        )
+        return f"{group.name} ({group.place_name})" if group else team
     if kind in (TEAM_WORKSPACE, TEAM_WORKSPACE_ADMINS):
         workspace = Workspace.objects.filter(id=obj_id).first()
         if not workspace:
@@ -3783,6 +3856,8 @@ class PlatformSettings(BaseModel):
 
     signup_approval = models.BooleanField(null=True, blank=True)
     email_invitations = models.BooleanField(null=True, blank=True)
+    presentation_storage_mb = models.PositiveIntegerField(null=True, blank=True)
+    presentation_versions = models.PositiveIntegerField(null=True, blank=True)
     updated_by = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
@@ -3818,6 +3893,14 @@ class WorkspaceInvitation(BaseModel):
     )
     issuer = models.ForeignKey(
         User,
+        on_delete=models.SET_NULL,
+        related_name="workspace_invitations",
+        null=True,
+        blank=True,
+    )
+    # The email it was sent with (core.invitations)
+    bundle = models.ForeignKey(
+        "InvitationBundle",
         on_delete=models.SET_NULL,
         related_name="workspace_invitations",
         null=True,
@@ -3864,6 +3947,41 @@ class WorkspaceInvitation(BaseModel):
         user.mark_invited()
 
 
+class InvitationBundle(BaseModel):
+    """
+    The invitations by email someone sends one person within a few minutes,
+    sent as one email (core.invitations): each invitation joining it
+    puts its sending off until COLLABORATORS_INVITATION_BUNDLE_DELAY after
+    the last one. Its link lists them, and once they are accepted, what
+    they were to (`items`).
+    """
+
+    email = models.EmailField(_("email address"))
+    issuer = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        related_name="invitation_bundles",
+        null=True,
+        blank=True,
+    )
+    language = models.CharField(max_length=10, blank=True)
+    # Raised by each invitation joining it: only the task queued by the last
+    # one sends the email
+    version = models.PositiveIntegerField(default=0)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    # [kind, id] of what its invitations were to, when it was sent
+    items = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        db_table = "collaborators_invitation_bundle"
+        verbose_name = _("Invitation email")
+        verbose_name_plural = _("Invitation emails")
+        indexes = [models.Index(fields=["email", "issuer", "sent_at"])]
+
+    def __str__(self):
+        return f"Invitations of {self.email}"
+
+
 class ItemLogo(BaseModel):
     """
     The image standing for a workspace, a space or a page (in invitations, on
@@ -3904,3 +4022,118 @@ class ItemLogo(BaseModel):
 
     def __str__(self):
         return f"Logo of {self.workspace or self.document}"
+
+
+class Presentation(BaseModel):
+    """
+    Collaborators: an HTML presentation shown in a page by its "presentation"
+    block (core.presentations). Either stored here, as versions (the current
+    one shown), or a link to an HTML file hosted elsewhere, fetched when it is
+    shown. Whoever reads the page sees it; whoever edits the page changes it.
+    """
+
+    document = models.ForeignKey(
+        Document, on_delete=models.CASCADE, related_name="presentations"
+    )
+    title = models.CharField(max_length=255, blank=True)
+    # An HTML file hosted elsewhere; empty for a presentation stored here
+    link_url = models.URLField(max_length=2000, blank=True)
+    # The fingerprint (sha256) of the linked file when last fetched
+    link_sha256 = models.CharField(max_length=64, blank=True)
+    current = models.ForeignKey(
+        "PresentationVersion",
+        on_delete=models.SET_NULL,
+        related_name="+",
+        null=True,
+        blank=True,
+    )
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        null=True,
+        blank=True,
+    )
+
+    class Meta:
+        db_table = "collaborators_presentation"
+        verbose_name = _("Presentation")
+        verbose_name_plural = _("Presentations")
+
+    def __str__(self):
+        return self.title or str(self.pk)
+
+
+class PresentationVersion(BaseModel):
+    """
+    One stored file of a presentation. It counts against the storage of
+    whoever uploaded it; the oldest beyond the platform's number of versions
+    go, with their file.
+    """
+
+    presentation = models.ForeignKey(
+        Presentation, on_delete=models.CASCADE, related_name="versions"
+    )
+    file_key = models.CharField(max_length=255)
+    size = models.PositiveIntegerField()
+    uploaded_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        related_name="presentation_uploads",
+        null=True,
+        blank=True,
+    )
+
+    class Meta:
+        db_table = "collaborators_presentation_version"
+        verbose_name = _("Presentation version")
+        verbose_name_plural = _("Presentation versions")
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.presentation} ({self.created_at:%Y-%m-%d %H:%M})"
+
+
+class PresentationPdf(BaseModel):
+    """
+    The PDF made with a presentation, its twin: what "Export to PDF" gives,
+    and what the block's "Slides" tab shows page by page. That of a stored
+    version goes with it (replaced, restored and removed together); a linked
+    presentation has one of its own, made for the HTML at its link when it
+    was added (a fingerprint tells when that file changed since). Stored
+    here, counting against whoever uploaded it, or a link to one elsewhere.
+    """
+
+    presentation = models.ForeignKey(
+        Presentation, on_delete=models.CASCADE, related_name="pdfs"
+    )
+    # The stored version it goes with; none for a linked presentation's
+    version = models.OneToOneField(
+        PresentationVersion,
+        on_delete=models.CASCADE,
+        related_name="pdf",
+        null=True,
+        blank=True,
+    )
+    file_key = models.CharField(max_length=255, blank=True)
+    link_url = models.URLField(max_length=2000, blank=True)
+    size = models.PositiveIntegerField(default=0)
+    pages = models.PositiveIntegerField(null=True, blank=True)
+    # The fingerprint (sha256) of the HTML it was made for, when linked
+    html_sha256 = models.CharField(max_length=64, blank=True)
+    uploaded_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        related_name="presentation_pdf_uploads",
+        null=True,
+        blank=True,
+    )
+
+    class Meta:
+        db_table = "collaborators_presentation_pdf"
+        verbose_name = _("Presentation PDF")
+        verbose_name_plural = _("Presentation PDFs")
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"PDF of {self.presentation}"

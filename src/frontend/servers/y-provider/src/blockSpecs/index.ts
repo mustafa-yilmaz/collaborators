@@ -7,9 +7,11 @@ import {
 
 import { CalloutBlock } from './Callout';
 import { InterlinkingLinkInline } from './InterlinkingLinkInline';
+import { LogosBlock } from './Logos';
 import { LoopTableBlock } from './LoopTable';
 import { MentionInline } from './Mention';
 import { PdfBlock } from './Pdf';
+import { PresentationBlock } from './Presentation';
 import { UploadLoaderBlock } from './UploadLoader';
 
 // Must stay in sync with the frontend schema (BlockNoteEditor.tsx) so Yjs
@@ -19,8 +21,10 @@ export const docsBlockNoteSchema = withPageBreak(
     blockSpecs: {
       ...defaultBlockSpecs,
       callout: CalloutBlock(),
+      logos: LogosBlock(),
       loopTable: LoopTableBlock(),
       pdf: PdfBlock(),
+      presentation: PresentationBlock(),
       uploadLoader: UploadLoaderBlock(),
     },
     inlineContentSpecs: {

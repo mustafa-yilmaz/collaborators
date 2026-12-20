@@ -365,19 +365,26 @@ export const useDecideReport = () => {
 };
 
 /** A setting platform owners change, beside the server's own. */
-export interface PlatformSetting {
-  value: boolean;
-  server_default: boolean;
+export interface PlatformSetting<T = boolean> {
+  value: T;
+  server_default: T;
   /** Changed here; else it follows the server */
   set_here: boolean;
 }
 
 export type PlatformSettingName = 'signup_approval' | 'email_invitations';
 
+/** The settings that are numbers: presentations each person stores, versions kept */
+export type PlatformNumberSettingName =
+  'presentation_storage_mb' | 'presentation_versions';
+
+export type PlatformSettings = Record<PlatformSettingName, PlatformSetting> &
+  Record<PlatformNumberSettingName, PlatformSetting<number>>;
+
 export const KEY_PLATFORM_SETTINGS = 'platform-settings';
 
 export const usePlatformSettings = () =>
-  useQuery<Record<PlatformSettingName, PlatformSetting>, APIError>({
+  useQuery<PlatformSettings, APIError>({
     queryKey: [KEY_PLATFORM_SETTINGS],
     queryFn: async () => {
       const response = await fetchAPI('platform/settings/');
@@ -387,9 +394,7 @@ export const usePlatformSettings = () =>
           await errorCauses(response),
         );
       }
-      return response.json() as Promise<
-        Record<PlatformSettingName, PlatformSetting>
-      >;
+      return response.json() as Promise<PlatformSettings>;
     },
   });
 
@@ -397,9 +402,12 @@ export const usePlatformSettings = () =>
 export const useUpdatePlatformSettings = () => {
   const queryClient = useQueryClient();
   return useMutation<
-    Record<PlatformSettingName, PlatformSetting>,
+    PlatformSettings,
     APIError,
-    Partial<Record<PlatformSettingName, boolean | null>>
+    Partial<
+      Record<PlatformSettingName, boolean | null> &
+        Record<PlatformNumberSettingName, number | null>
+    >
   >({
     mutationFn: async (body) => {
       const response = await fetchAPI('platform/settings/', {
@@ -412,11 +420,69 @@ export const useUpdatePlatformSettings = () => {
           await errorCauses(response),
         );
       }
-      return response.json() as Promise<
-        Record<PlatformSettingName, PlatformSetting>
-      >;
+      return response.json() as Promise<PlatformSettings>;
     },
     onSuccess: (data) =>
       queryClient.setQueryData([KEY_PLATFORM_SETTINGS], data),
   });
 };
+
+/** A workspace, space or page anywhere on the platform, for its owners. */
+export interface PlatformPlace {
+  kind: 'workspace' | 'space' | 'page';
+  id: string;
+  name: string;
+  /** The space a page is in */
+  inside?: string;
+}
+
+export const KEY_PLATFORM_PLACES = 'platform-places';
+
+/** Up to twenty workspaces, spaces and pages each, found by name. */
+export const usePlatformPlaces = (q: string) =>
+  useQuery<PlatformPlace[], APIError>({
+    queryKey: [KEY_PLATFORM_PLACES, q],
+    queryFn: async () => {
+      const response = await fetchAPI(
+        `platform/places/?${new URLSearchParams({ q }).toString()}`,
+      );
+      if (!response.ok) {
+        throw new APIError(
+          'Failed to find the places',
+          await errorCauses(response),
+        );
+      }
+      return response.json() as Promise<PlatformPlace[]>;
+    },
+  });
+
+/** What adding someone to a place did. */
+export type PlacementResult = 'added' | 'raised' | 'already';
+
+export interface PlacementOutcome {
+  /** The person's id */
+  id: string;
+  places: (PlatformPlace & { role: string; result: PlacementResult })[];
+}
+
+export interface Placement {
+  people: string[];
+  places: { kind: PlatformPlace['kind']; id: string; role: string }[];
+  /** Tell them by email */
+  notify: boolean;
+}
+
+/** Platform owners add people to places, apart from invitations. */
+export const useAddToPlaces = () =>
+  useMutation<PlacementOutcome[], APIError, Placement>({
+    mutationFn: async (body) => {
+      const response = await fetchAPI('platform/add-to-places/', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) {
+        throw new APIError('Nobody was added', await errorCauses(response));
+      }
+      return response.json() as Promise<PlacementOutcome[]>;
+    },
+  });

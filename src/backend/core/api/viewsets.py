@@ -2945,6 +2945,15 @@ class DocumentAccessViewSet(
 
         # Collaborators: only people one may see; the others by email
         check_can_find(self.request.user, serializer.validated_data.get("user"))
+        # Collaborators: the user groups of a page or a space are for mentions
+        kind, obj_id = models.parse_team(serializer.validated_data.get("team"))
+        if (
+            kind == models.TEAM_GROUP
+            and models.Group.objects.filter(id=obj_id, document__isnull=False).exists()
+        ):
+            raise drf.exceptions.ValidationError(
+                {"team": _("This user group is for mentions only.")}
+            )
 
         access = serializer.save(document_id=self.kwargs["resource_id"])
 
@@ -3122,13 +3131,12 @@ class InvitationViewset(
             )
         invitation = serializer.save()
 
-        # Collaborators: the email leads to the page accepting the invitation
-        invitation.document.send_invitation_email(
-            invitation.email,
-            invitation.role,
+        # Collaborators: the email leads to the page accepting the invitation,
+        # with the others sent to the same person within a few minutes
+        invitations.queue_invitation_mail(
+            invitation,
             self.request.user,
             self.request.user.language or settings.LANGUAGE_CODE,
-            link=invitations.invite_link(invitations.DOCUMENT, invitation),
         )
 
 

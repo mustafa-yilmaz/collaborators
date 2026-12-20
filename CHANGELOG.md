@@ -9,6 +9,25 @@ and this project adheres to
 ### Added
 
 - ✨(collaborators) sign up and ask to join a page from its public link
+- ✨(frontend) a logos block: logos scrolling slowly, or standing in rows
+- ✨(frontend) logos also in two opposite rows, or rotating in place
+- ✨(frontend) logos also as a coverflow one swipes through
+- ✨(collaborators) pages and spaces have their own user groups, for mentions
+- ✨(collaborators) platform owners add people straight to any place, by email
+- ✨(frontend) a presentation block: HTML slides readers click through
+- ✨(backend) presentations stored within a per-person limit, or linked
+- ✨(renderer) PDFs of presentations, with a dated page after the cover
+- ✨(backend) AI assistants publish and replace presentations (MCP)
+- ✅(e2e) a browser test of presentations, apart from the upstream suite
+- ✨(backend) a presentation's PDF twin, sent and replaced with its HTML
+- ✨(frontend) presentations: Motion and Slides tabs, a time bar for animations
+- ✨(backend) a guide for AIs making presentations, and checks of each file
+- ✨(backend) invitation emails show the logo of what they invite to
+- ✨(backend) invitations sent within minutes to one person go out as one email
+- ✨(frontend) the link of invitations sent together lists them to accept
+- ✨(frontend) adding someone to a workspace can add them to its spaces too
+- ✨(backend) hover cards and people lists show the address chosen on a profile
+- ✨(backend) AI assistants launch a page with a presentation on top, shared
 - ✨(docspec) handle DocSpec 4xx/5xx import errors distinctly #2552
 - 🌐(frontend) add Crowdin translator context #2785
 
@@ -18,10 +37,27 @@ and this project adheres to
 - 💄(frontend) update upload loader and error ui #2778
 - ⬆️(yhub) upgrade @y/hub to 0.10.1 #2853
 - ♿️(frontend) allow opening the home button in a new tab #2839
+- 💄(frontend) slides: first, back, play, forward and last, 3 s per slide
+- 💄(frontend) a presentation's time bar and slide buttons go below it
+- 💄(frontend) an animation with its time bar waits for Play
+- 💄(frontend) presentation comes first in the / menu
+- 💬(collaborators) groups of people are called "user groups" everywhere
+- 💄(mail) the brand's name atop emails holds on one row, even on phones
+- 💄(mail) emails end with the tagline led by the logo, its emojis upright
+- 💄(mail) slim side margins on screens narrower than 500px
+
+### Fixed
+
+- 🐛(backend) My Collaborators: linked pages count, trashed pages don't
+- 🐛(frontend) My Collaborators says when nobody is there or the list failed
 
 ### Fixed
 
 - 🔒️(backend) bind comment thread to the path document on creation #2838
+- 🐛(backend) one inbox entry per person when several groups mention them
+- 🐛(frontend) the time bar follows a script animation's own clock
+- 🐛(frontend) the Slides tab keeps the slide shown while its PDF loads
+- 💄(frontend) a click in a presentation no longer tints the whole block
 
 ## [v6.0.1] - 2026-10-15
 

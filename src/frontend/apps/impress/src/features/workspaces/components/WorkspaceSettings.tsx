@@ -22,6 +22,8 @@ import {
 } from '@/components';
 import { useAuth } from '@/features/auth';
 import { Role } from '@/features/docs/doc-management';
+import { createDocAccess } from '@/features/docs/doc-share/api/useCreateDocAccess';
+import { createDocInvitation } from '@/features/docs/doc-share/api/useCreateDocInvitation';
 import { SearchUserRow } from '@/features/docs/doc-share/components/SearchUserRow';
 import { LogoPicker } from '@/features/invitations/LogoPicker';
 import {
@@ -56,13 +58,14 @@ import {
   WorkspaceVisibility,
 } from '../types';
 
+import { AlsoInSpaces, SpaceChoices, useShareableSpaces } from './AlsoInSpaces';
 import { ConfirmModal } from './ConfirmModal';
 import { JoiningSection } from './JoiningSection';
 import { MoveMembersModal } from './MoveMembersModal';
 import { UserPicker } from './UserPicker';
 
 /** Turn an API error into a toast. */
-const useErrorToast = () => {
+export const useErrorToast = () => {
   const { toast } = useToastProvider();
   const { t } = useTranslation();
   return (error?: { cause?: string[] }) =>
@@ -104,7 +107,7 @@ const Section = ({
   </Box>
 );
 
-const Row = ({ children }: PropsWithChildren) => (
+export const Row = ({ children }: PropsWithChildren) => (
   <Box
     $direction="row"
     $align="center"
@@ -122,7 +125,7 @@ const Row = ({ children }: PropsWithChildren) => (
   </Box>
 );
 
-const IconButton = ({
+export const IconButton = ({
   icon,
   label,
   onClick,
@@ -303,6 +306,44 @@ const MembersSection = ({ workspace }: { workspace: Workspace }) => {
     canManage,
   );
   const { invite, cancel } = useWorkspaceInvitationMutations(workspace.id);
+  const { toast } = useToastProvider();
+  const shareableSpaces = useShareableSpaces(workspace.id, canManage);
+  const [alsoIn, setAlsoIn] = useState<SpaceChoices>({});
+
+  // Once in the workspace: the spaces chosen too, a role for one picked by
+  // name, an invitation for an email (sent with the workspace's, in one email)
+  const addToSpaces = async (
+    target: { userId: string } | { email: string },
+  ) => {
+    const chosen = Object.entries(alsoIn);
+    setAlsoIn({});
+    if (chosen.length === 0) {
+      return;
+    }
+    const results = await Promise.allSettled(
+      chosen.map(([docId, role]) =>
+        'email' in target
+          ? createDocInvitation({ email: target.email, role, docId })
+          : createDocAccess({ memberId: target.userId, role, docId }),
+      ),
+    );
+    const failed = chosen
+      .filter((_, index) => results[index].status === 'rejected')
+      .map(
+        ([docId]) =>
+          shareableSpaces.find((space) => space.id === docId)?.title ?? '…',
+      );
+    if (failed.length > 0) {
+      toast(
+        t('Added to the workspace, but not to: {{spaces}}', {
+          description:
+            'Toast when adding someone to some of the chosen spaces failed',
+          spaces: failed.join(', '),
+        }),
+        VariantType.ERROR,
+      );
+    }
+  };
 
   const roles = [
     {
@@ -323,18 +364,38 @@ const MembersSection = ({ workspace }: { workspace: Workspace }) => {
     <Section
       title={t('Members', { description: 'Heading of workspace members' })}
       description={t(
-        'Members can see the spaces opened to the workspace and create spaces. Administrators manage members, groups and every space of the workspace.',
+        'Members can see the spaces opened to the workspace and create spaces. Administrators manage members, user groups and every space of the workspace.',
         { description: 'Explanation of workspace roles' },
       )}
     >
+      {canManage && (
+        <AlsoInSpaces
+          spaces={shareableSpaces}
+          value={alsoIn}
+          onChange={setAlsoIn}
+        />
+      )}
       {canManage && (
         <UserPicker
           label={t('Add a collaborator by name or email', {
             description: 'Label of the search adding a workspace member',
           })}
           excludeIds={accesses.map((access) => access.user.id)}
-          onPick={(picked) => add.mutate({ userId: picked.id }, { onError })}
-          onInviteEmail={(email) => invite.mutate({ email }, { onError })}
+          onPick={(picked) =>
+            add.mutate(
+              { userId: picked.id },
+              {
+                onError,
+                onSuccess: () => void addToSpaces({ userId: picked.id }),
+              },
+            )
+          }
+          onInviteEmail={(email) =>
+            invite.mutate(
+              { email },
+              { onError, onSuccess: () => void addToSpaces({ email }) },
+            )
+          }
         />
       )}
       {canManage && invitations.length > 0 && (
@@ -441,15 +502,16 @@ const MembersSection = ({ workspace }: { workspace: Workspace }) => {
 
 // -- Groups
 
-const GroupMembers = ({
+export const GroupMembers = ({
   group,
   otherGroups,
   workspaceMemberIds,
 }: {
   group: Group;
-  /** The workspace's other groups, to move or copy people into */
+  /** The other groups of the same place, to move or copy people into */
   otherGroups: Group[];
-  workspaceMemberIds: string[];
+  /** Only they join a workspace's groups; anyone joins a page's */
+  workspaceMemberIds?: string[];
 }) => {
   const { t } = useTranslation();
   const onError = useErrorToast();
@@ -469,16 +531,24 @@ const GroupMembers = ({
     >
       {canManage && (
         <UserPicker
-          label={t('Add a workspace member to {{name}}', {
-            description: 'Label of the search adding a group member',
-            name: group.name,
-          })}
+          label={
+            workspaceMemberIds
+              ? t('Add a workspace member to {{name}}', {
+                  description: 'Label of the search adding a group member',
+                  name: group.name,
+                })
+              : t('Add someone to {{name}}', {
+                  description:
+                    'Label of the search adding a member to a user group of a page',
+                  name: group.name,
+                })
+          }
           excludeIds={[
             ...members.map((member) => member.user.id),
             // Only workspace members can join its groups
           ]}
           onPick={(picked) => {
-            if (!workspaceMemberIds.includes(picked.id)) {
+            if (workspaceMemberIds && !workspaceMemberIds.includes(picked.id)) {
               onError({
                 cause: [
                   t('Add {{name}} to the workspace first.', {
@@ -516,7 +586,7 @@ const GroupMembers = ({
           </Button>
           {!selected.length && (
             <Text $size="xs" $variation="secondary">
-              {t('Tick people to move or copy them to another group.', {
+              {t('Tick people to move or copy them to another user group.', {
                 description: 'Hint for moving members between groups',
               })}
             </Text>
@@ -617,9 +687,9 @@ const GroupsSection = ({ workspace }: { workspace: Workspace }) => {
 
   return (
     <Section
-      title={t('Groups', { description: 'Heading of a list of groups' })}
+      title={t('User groups', { description: 'Heading of a list of groups' })}
       description={t(
-        'Teams gather people working on a task; organizations gather the people of a company or institution. Groups can be given access to spaces and pages, and mentioned. Any member can create a team and manage it; administrators manage every group.',
+        'Teams gather people working on a task; organizations gather the people of a company or institution. User groups can be given access to spaces and pages, and mentioned. Any member can create a team and manage it; administrators manage every user group.',
         { description: 'Explanation of workspace groups' },
       )}
     >
@@ -628,7 +698,7 @@ const GroupsSection = ({ workspace }: { workspace: Workspace }) => {
           <Box $flex={1}>
             <Input
               fullWidth
-              label={t('New group name', {
+              label={t('New user group name', {
                 description: 'Label of the group name field',
               })}
               value={name}
@@ -663,7 +733,7 @@ const GroupsSection = ({ workspace }: { workspace: Workspace }) => {
       <Box>
         {groups.length === 0 && (
           <Text $size="sm" $variation="secondary">
-            {t('No group yet.', {
+            {t('No user group yet.', {
               description: 'Shown when there is no group',
             })}
           </Text>
@@ -740,7 +810,7 @@ const GroupsSection = ({ workspace }: { workspace: Workspace }) => {
             name: groupToDelete.name,
           })}
           message={t(
-            'Delete the group "{{name}}"? The access it gives to spaces and pages goes with it.',
+            'Delete the user group "{{name}}"? The access it gives to spaces and pages goes with it.',
             {
               description: 'Confirmation before deleting a group',
               name: groupToDelete.name,
@@ -930,7 +1000,7 @@ const SpacesSection = ({ workspace }: { workspace: Workspace }) => {
     <Section
       title={t('Spaces', { description: 'Heading of the list of spaces' })}
       description={t(
-        'Spaces owned by this workspace can be shared with other workspaces; their administrators then decide which of their groups get access.',
+        'Spaces owned by this workspace can be shared with other workspaces; their administrators then decide which of their user groups get access.',
         { description: 'Explanation of shared spaces' },
       )}
     >

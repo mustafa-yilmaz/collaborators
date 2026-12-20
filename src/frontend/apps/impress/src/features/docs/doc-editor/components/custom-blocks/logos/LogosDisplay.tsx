@@ -324,39 +324,80 @@ const RotatingGrid = ({
 
   return (
     <Box
-      ref={grid}
       $width="100%"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
       $css={css`
-        display: grid;
-        grid-template-columns: repeat(${slots}, minmax(0, 1fr));
-        align-items: center;
-        justify-items: center;
-        gap: ${gapCss(size)};
+        /* while the keyboard is in the full list, it shows instead */
+        &:has([data-logos-all]:focus-within) [data-logos-grid] {
+          display: none;
+        }
       `}
     >
-      {rotation.shown.slice(0, slots).map((logoIndex, slot) => {
-        const logo = logos[logoIndex % logos.length];
-        return (
-          <Box
-            key={slot}
-            data-testid="logos-slot"
-            $css={css`
-              max-width: 100%;
-              transition: opacity ${FADE_MS}ms ease;
-              opacity: ${fading === slot ? 0 : 1};
-              & img {
-                max-width: 100% !important;
-              }
-            `}
-          >
+      {/* Every logo, read out and reached by Tab: the spots show only a
+          few at a time. Seen only while the keyboard is in it. */}
+      <Box
+        as="ul"
+        data-logos-all
+        data-testid="logos-all"
+        $direction="row"
+        $wrap="wrap"
+        $justify="center"
+        $align="center"
+        $css={css`
+          list-style: none;
+          margin: 0;
+          padding: 0;
+          gap: clamp(16px, 3vw, 32px) ${gapCss(size)};
+          &:not(:focus-within) {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+          }
+        `}
+      >
+        {logos.map((logo, index) => (
+          <li key={`${logo.src}-${index}`}>
             <LogoItem logo={logo} size={size} grayscale={grayscale} />
-          </Box>
-        );
-      })}
+          </li>
+        ))}
+      </Box>
+      <Box
+        ref={grid}
+        data-logos-grid
+        aria-hidden
+        $width="100%"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        $css={css`
+          display: grid;
+          grid-template-columns: repeat(${slots}, minmax(0, 1fr));
+          align-items: center;
+          justify-items: center;
+          gap: ${gapCss(size)};
+        `}
+      >
+        {rotation.shown.slice(0, slots).map((logoIndex, slot) => {
+          const logo = logos[logoIndex % logos.length];
+          return (
+            <Box
+              key={slot}
+              data-testid="logos-slot"
+              $css={css`
+                max-width: 100%;
+                transition: opacity ${FADE_MS}ms ease;
+                opacity: ${fading === slot ? 0 : 1};
+                & img {
+                  max-width: 100% !important;
+                }
+              `}
+            >
+              <LogoItem logo={logo} hidden size={size} grayscale={grayscale} />
+            </Box>
+          );
+        })}
+      </Box>
     </Box>
   );
 };

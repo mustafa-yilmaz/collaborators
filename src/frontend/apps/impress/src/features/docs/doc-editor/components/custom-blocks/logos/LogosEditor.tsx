@@ -281,6 +281,9 @@ export const LogosEditor = ({
               </Box>
               <Box $css="flex: 1 1 160px; min-width: 140px;">
                 <Input
+                  // a new value from elsewhere (undo, a collaborator) is
+                  // shown, not overwritten later by what the field held
+                  key={logo.name}
                   fullWidth
                   label={t('Name', { description: 'Name of a logo, read out' })}
                   // kept on leaving the field: saved on each key, the
@@ -295,6 +298,7 @@ export const LogosEditor = ({
               </Box>
               <Box $css="flex: 1 1 200px; min-width: 160px;">
                 <Input
+                  key={logo.href}
                   fullWidth
                   type="text"
                   inputMode="url"
@@ -302,9 +306,12 @@ export const LogosEditor = ({
                     description: 'Where a click on a logo goes',
                   })}
                   defaultValue={logo.href}
-                  onBlur={(event) =>
-                    update(index, { href: normalizeLink(event.target.value) })
-                  }
+                  onBlur={(event) => {
+                    const href = normalizeLink(event.target.value);
+                    if (href !== logo.href) {
+                      update(index, { href });
+                    }
+                  }}
                 />
               </Box>
               <Box $direction="row" $gap="2px">

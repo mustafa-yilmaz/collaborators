@@ -187,6 +187,9 @@ describe('the logos moving in other ways', () => {
     );
     expect(screen.getByTestId('logos-rotate')).toBeInTheDocument();
     expect(screen.getAllByTestId('logos-slot')).toHaveLength(4);
+    // every logo is read out and reached by Tab, the spots are not
+    expect(screen.getAllByRole('img')).toHaveLength(MANY.length);
+    expect(screen.getByTestId('logos-all').children).toHaveLength(MANY.length);
   });
 });
 
@@ -232,6 +235,29 @@ describe('the settings of the logos', () => {
     expect(onChange).toHaveBeenCalledWith({
       logos: [{ ...GLOBEX, name: 'Acme Corp' }],
     });
+  });
+
+  test('show a name changed elsewhere, and do not write it back', () => {
+    const onChange = vi.fn();
+    const props = {
+      display: 'scroll' as const,
+      speed: 'slow' as const,
+      size: 'medium' as const,
+      grayscale: false,
+      onChange,
+      onDone: () => {},
+    };
+    const { rerender } = render(<LogosEditor logos={[GLOBEX]} {...props} />, {
+      wrapper: AppWrapper,
+    });
+    rerender(
+      <LogosEditor logos={[{ ...GLOBEX, name: 'Globex Inc' }]} {...props} />,
+    );
+    const name = screen.getByLabelText('Name');
+    expect(name).toHaveValue('Globex Inc');
+    fireEvent.focus(name);
+    fireEvent.blur(name);
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   test('take an image address without its https://', () => {

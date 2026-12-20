@@ -15,6 +15,7 @@ from core.api import (
     labels,
     notifications,
     page_links,
+    page_signups,
     people,
     platform,
     presentations,
@@ -308,6 +309,10 @@ urlpatterns = [
                 ),
                 path(
                     "documents/<uuid:pk>/logo/", invitations.DocumentLogoView.as_view()
+                ),
+                path(
+                    "documents/<uuid:pk>/public-join/",
+                    page_signups.PublicJoinView.as_view(),
                 ),
                 path("people/<uuid:user_id>/", people.PersonCardView.as_view()),
                 path("teams/<str:team>/", people.TeamCardView.as_view()),

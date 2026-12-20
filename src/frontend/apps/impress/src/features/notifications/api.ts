@@ -10,7 +10,8 @@ export type NotificationKind =
   | 'join_approved'
   | 'signup'
   | 'signup_approved'
-  | 'report';
+  | 'report'
+  | 'page_request';
 
 export interface Notification {
   id: string;

@@ -8,6 +8,7 @@ and this project adheres to
 
 ### Added
 
+- ✨(collaborators) sign up and ask to join a page from its public link
 - ✨(frontend) a logos block: logos scrolling slowly, or standing in rows
 - ✨(frontend) logos also in two opposite rows, or rotating in place
 - ✨(frontend) logos also as a coverflow one swipes through

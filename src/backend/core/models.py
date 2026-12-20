@@ -2127,6 +2127,9 @@ class DocumentAskForAccess(BaseModel):
     role = models.CharField(
         max_length=20, choices=RoleChoices.choices, default=RoleChoices.READER
     )
+    # Collaborators: asked from the page's public link, by someone who may be
+    # new to the platform (core.page_signups)
+    from_public_link = models.BooleanField(default=False)
 
     class Meta:
         db_table = "impress_document_ask_for_access"
@@ -3496,6 +3499,7 @@ class Notification(BaseModel):
     KIND_SIGNUP = "signup"
     KIND_SIGNUP_APPROVED = "signup_approved"
     KIND_REPORT = "report"
+    KIND_PAGE_REQUEST = "page_request"
 
     recipient = models.ForeignKey(
         User, on_delete=models.CASCADE, related_name="notifications"
@@ -3518,6 +3522,7 @@ class Notification(BaseModel):
             (KIND_SIGNUP, _("New registration")),
             (KIND_SIGNUP_APPROVED, _("Registration approved")),
             (KIND_REPORT, _("Page reported")),
+            (KIND_PAGE_REQUEST, _("Request to join a page")),
         ],
         default=KIND_MENTION,
     )

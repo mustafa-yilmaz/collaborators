@@ -22,6 +22,11 @@ export const useNotificationTarget = () => {
     if (notification.kind === 'report') {
       return { href: '/?target=collaborators&tab=reports' };
     }
+    // Someone asks to join a page from its public link: its managers
+    // answer in the share dialog
+    if (notification.kind === 'page_request' && notification.document) {
+      return { href: `/page/${notification.document.id}/?share=requests` };
+    }
     if (notification.kind === 'join_request' && notification.workspace) {
       return { href: `/workspaces/${notification.workspace.id}/settings/` };
     }
@@ -43,6 +48,7 @@ export const notificationIcon = (notification: Notification) =>
     assignment: 'assignment_ind',
     comment_mention: 'chat',
     join_request: 'person_add',
+    page_request: 'person_add',
     join_approved: 'how_to_reg',
     signup: 'person_add',
     signup_approved: 'celebration',
@@ -73,6 +79,15 @@ export const useNotificationText = () => {
     if (notification.kind === 'report') {
       return t('{{name}} reported {{doc}}', {
         description: 'Notification of a reported page',
+        name,
+        doc:
+          notification.document?.title ||
+          t('Untitled page', { description: 'Name of a doc without title' }),
+      });
+    }
+    if (notification.kind === 'page_request') {
+      return t('{{name}} asks to join {{doc}}', {
+        description: 'Notification of a request to join a page',
         name,
         doc:
           notification.document?.title ||

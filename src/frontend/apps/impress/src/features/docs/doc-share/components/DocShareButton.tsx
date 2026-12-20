@@ -4,6 +4,8 @@ import {
   useTreeContext,
 } from '@gouvfr-lasuite/ui-components';
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/router';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import SharedSVG from '@/assets/icons/ui-kit/shared.svg';
@@ -47,6 +49,25 @@ export const DocShareButton = ({
     },
   );
   const { authenticated } = useAuth();
+  const router = useRouter();
+  const { open: openShare } = modalShare;
+
+  // Collaborators: ?share=requests (from the email or the notification of a
+  // request to join the page) opens the dialog where it is answered
+  const shareQuery = router.query.share;
+  useEffect(() => {
+    if (shareQuery !== 'requests' || !authenticated) {
+      return;
+    }
+    if (doc.abilities.accesses_view) {
+      openShare();
+    }
+    const { share: _share, ...query } = router.query;
+    void router.replace({ pathname: router.pathname, query }, undefined, {
+      shallow: true,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shareQuery, authenticated, doc.abilities.accesses_view]);
 
   const hasAccesses = !!accesses && accesses.length > 1; // more than the current user
 

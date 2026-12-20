@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 
 import { AppWrapper } from '@/tests/utils';
@@ -258,6 +258,38 @@ describe('the settings of the logos', () => {
     fireEvent.focus(name);
     fireEvent.blur(name);
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('keep every upload that ends before the page shows them', async () => {
+    const onChange = vi.fn();
+    const upload = vi.fn((file: File) =>
+      Promise.resolve(`https://cdn.example.org/${file.name}`),
+    );
+    render(
+      <LogosEditor
+        logos={[]}
+        display="scroll"
+        speed="slow"
+        size="medium"
+        grayscale={false}
+        upload={upload}
+        onChange={onChange}
+        onDone={() => {}}
+      />,
+      { wrapper: AppWrapper },
+    );
+    const image = (name: string) =>
+      new File(['<svg/>'], name, { type: 'image/svg+xml' });
+    fireEvent.change(screen.getByTestId('logos-file-input'), {
+      target: { files: [image('a.svg'), image('b.svg')] },
+    });
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(2));
+    expect(onChange).toHaveBeenLastCalledWith({
+      logos: [
+        { src: 'https://cdn.example.org/a.svg', name: 'a', href: '' },
+        { src: 'https://cdn.example.org/b.svg', name: 'b', href: '' },
+      ],
+    });
   });
 
   test('take an image address without its https://', () => {

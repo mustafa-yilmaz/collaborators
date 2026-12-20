@@ -112,8 +112,12 @@ export const LogosEditor = ({
     return () => controller.current?.abort();
   }, []);
 
-  const add = (added: Logo[]) =>
-    onChange({ logos: [...latest.current, ...added].slice(0, MAX_LOGOS) });
+  const add = (added: Logo[]) => {
+    const next = [...latest.current, ...added].slice(0, MAX_LOGOS);
+    // uploads ending before the next render add to this list, not the last
+    latest.current = next;
+    onChange({ logos: next });
+  };
 
   const update = (index: number, change: Partial<Logo>) =>
     onChange({

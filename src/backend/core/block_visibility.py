@@ -30,6 +30,9 @@ PUBLIC = "public"
 SIGNED_IN = "signed-in"
 AUDIENCES = (PUBLIC, SIGNED_IN)
 
+# the Yjs client the copies are written by, see `filter_update`
+COPY_CLIENT_ID = 1
+
 
 def audience_of(user):
     """The audience a user belongs to: signed in or not."""
@@ -144,7 +147,9 @@ def filter_update(update, audience):
         if value == hidden_value
     }
 
-    target = pycrdt.Doc()
+    # always the same author: the same page gives the same copy, byte for
+    # byte, so readers polling it rebuild nothing while it is unchanged
+    target = pycrdt.Doc(client_id=COPY_CLIENT_ID)
     fragment = target.get(FRAGMENT, type=pycrdt.XmlFragment)
     kept_tables = set()
     _copy_xml_children(

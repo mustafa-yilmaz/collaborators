@@ -1,9 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { APIError, errorCauses, fetchAPI } from '@/api';
 import { Loading, Text } from '@/components';
+import { KEY_DOC } from '@/docs/doc-management/api/useDoc';
 import { type Doc } from '@/docs/doc-management/types';
 import { base64ToYDoc } from '@/docs/doc-management/utils';
 
@@ -56,7 +57,8 @@ export const VisibleContentReader = ({
 }: VisibleContentReaderProps) => {
   const { t } = useTranslation();
   const setContent = useVisibleContentStore((state) => state.setContent);
-  const { data, isError } = useQuery<VisibleContent, APIError>({
+  const queryClient = useQueryClient();
+  const { data, error, isError } = useQuery<VisibleContent, APIError>({
     queryKey: [KEY_VISIBLE_CONTENT, doc.id, audience ?? 'mine'],
     queryFn: () => getVisibleContent(doc.id, audience),
     refetchInterval: REFRESH_INTERVAL_MS,
@@ -72,16 +74,28 @@ export const VisibleContentReader = ({
     [content],
   );
 
+  // access withdrawn while reading (the page made private, say): stop showing
+  // what was read before, and ask again what this reader may do with it
+  const isDenied = [401, 403, 404].includes(error?.status ?? 0);
+
   useEffect(() => {
     // the preview is not the page: what reads the page keeps the live one
-    if (audience || !ydoc) {
+    if (audience || !ydoc || isDenied) {
       return;
     }
     setContent(doc.id, ydoc);
     return () => setContent(undefined, undefined);
-  }, [audience, doc.id, setContent, ydoc]);
+  }, [audience, doc.id, isDenied, setContent, ydoc]);
 
-  if (isError && !ydoc) {
+  useEffect(() => {
+    if (isDenied) {
+      void queryClient.invalidateQueries({
+        queryKey: [KEY_DOC, { id: doc.id }],
+      });
+    }
+  }, [doc.id, isDenied, queryClient]);
+
+  if (isDenied || (isError && !ydoc)) {
     return (
       <Text $variation="secondary" $padding={{ horizontal: 'base' }}>
         {t('This page cannot be shown.', {
@@ -97,6 +111,8 @@ export const VisibleContentReader = ({
 
   return (
     <BlockNoteReader
+      // rebuilt only when the content changed: the backend makes the same
+      // copy, byte for byte, from the same page
       key={`${audience ?? 'mine'}-${ydoc.guid}`}
       initialContent={ydoc.getXmlFragment('document-store')}
       docId={doc.id}

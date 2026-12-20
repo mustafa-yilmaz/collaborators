@@ -62,3 +62,28 @@ describe('block visibility', () => {
     expect(css).toBe('');
   });
 });
+
+describe('headings of hidden blocks', () => {
+  it('leave the table of contents, and come back', async () => {
+    const { useHeadingStore } = await import('../../../stores/useHeadingStore');
+    const heading = (id: string) =>
+      ({
+        id,
+        type: 'heading',
+        props: { level: 1 },
+        content: [{ type: 'text', text: id, styles: {} }],
+        children: [],
+      }) as never;
+    const editor = { document: [heading('a'), heading('b')] } as never;
+
+    useHeadingStore.getState().setHeadings(editor);
+    useHeadingStore.getState().setHiddenBlockIds(['b']);
+    expect(useHeadingStore.getState().headings.map((h) => h.id)).toEqual(['a']);
+
+    useHeadingStore.getState().setHiddenBlockIds([]);
+    expect(useHeadingStore.getState().headings.map((h) => h.id)).toEqual([
+      'a',
+      'b',
+    ]);
+  });
+});

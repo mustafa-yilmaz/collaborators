@@ -21,12 +21,24 @@ const recursiveTextContent = (content: HeadingBlock['content']): string => {
 
 export interface UseHeadingStore {
   headings: HeadingBlock[];
+  // Collaborators: every heading, and the blocks hidden from this reader (see
+  // BlockVisibility), which `headings` leaves out
+  allHeadings: HeadingBlock[];
+  hiddenBlockIds: string[];
   setHeadings: (editor: DocsBlockNoteEditor) => void;
+  setHiddenBlockIds: (blockIds: string[]) => void;
   resetHeadings: () => void;
 }
 
+const visibleHeadings = (headings: HeadingBlock[], hiddenBlockIds: string[]) =>
+  hiddenBlockIds.length
+    ? headings.filter((heading) => !hiddenBlockIds.includes(heading.id))
+    : headings;
+
 export const useHeadingStore = create<UseHeadingStore>((set, get) => ({
   headings: [],
+  allHeadings: [],
+  hiddenBlockIds: [],
   setHeadings: (editor) => {
     // Check if editor and its view are mounted before accessing document
     if (!editor?.document) {
@@ -47,9 +59,21 @@ export const useHeadingStore = create<UseHeadingStore>((set, get) => ({
         ),
       })) as unknown as HeadingBlock[];
 
-    if (!isEqual(get().headings, headingBlocks)) {
-      set(() => ({ headings: headingBlocks }));
+    if (!isEqual(get().allHeadings, headingBlocks)) {
+      set(() => ({
+        allHeadings: headingBlocks,
+        headings: visibleHeadings(headingBlocks, get().hiddenBlockIds),
+      }));
     }
   },
-  resetHeadings: () => set(() => ({ headings: [] })),
+  setHiddenBlockIds: (blockIds) => {
+    if (isEqual(get().hiddenBlockIds, blockIds)) {
+      return;
+    }
+    set(() => ({
+      hiddenBlockIds: blockIds,
+      headings: visibleHeadings(get().allHeadings, blockIds),
+    }));
+  },
+  resetHeadings: () => set(() => ({ headings: [], allHeadings: [] })),
 }));

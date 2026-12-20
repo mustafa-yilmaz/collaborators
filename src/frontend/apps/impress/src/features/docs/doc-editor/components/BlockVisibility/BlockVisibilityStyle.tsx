@@ -1,10 +1,17 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as Y from 'yjs';
 
 import { useAuth } from '@/features/auth';
 
-import { badgesCss, hiddenBlocksCss, useBlockVisibilities } from './visibility';
+import { useHeadingStore } from '../../stores/useHeadingStore';
+
+import {
+  badgesCss,
+  hiddenBlocksCss,
+  otherAudience,
+  useBlockVisibilities,
+} from './visibility';
 
 interface BlockVisibilityStyleProps {
   ydoc: Y.Doc;
@@ -27,6 +34,23 @@ export const BlockVisibilityStyle = ({
   const { t } = useTranslation();
   const { authenticated } = useAuth();
   const visibilities = useBlockVisibilities(ydoc);
+
+  // the headings of hidden blocks leave the table of contents too
+  const setHiddenBlockIds = useHeadingStore((state) => state.setHiddenBlockIds);
+  useEffect(() => {
+    if (isEditing) {
+      setHiddenBlockIds([]);
+      return;
+    }
+    const hidden = otherAudience(authenticated ? 'signed-in' : 'public');
+    setHiddenBlockIds(
+      Object.entries(visibilities)
+        .filter(([, value]) => value === hidden)
+        .map(([blockId]) => blockId)
+        .sort(),
+    );
+    return () => setHiddenBlockIds([]);
+  }, [authenticated, isEditing, setHiddenBlockIds, visibilities]);
 
   const css = useMemo(
     () =>

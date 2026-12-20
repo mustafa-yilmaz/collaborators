@@ -147,6 +147,14 @@ def test_block_visibility_for_audience_keeps_an_update_hiding_nothing():
     assert block_visibility.for_audience(b"", "public") == b""
 
 
+def test_block_visibility_copy_is_stable():
+    """The same page gives the same copy, so pollers rebuild nothing."""
+    update = make_page(VISIBILITY)
+    assert block_visibility.filter_update(
+        update, "public"
+    ) == block_visibility.filter_update(update, "public")
+
+
 def test_block_visibility_empty_page():
     """A page without content gives an empty copy."""
     xml, tables, settings = read(block_visibility.filter_update(None, "public"))

@@ -93,7 +93,11 @@ describe('withoutHiddenBlocks', () => {
     const { hiddenBlockIds, withoutHiddenBlocks } =
       await import('../visibility');
     const hidden = hiddenBlockIds({ b: 'public', c: 'signed-in' }, 'signed-in');
-    const blocks = [
+    interface TestBlock {
+      id: string;
+      children?: TestBlock[];
+    }
+    const blocks: TestBlock[] = [
       { id: 'a', children: [{ id: 'b', children: [{ id: 'x' }] }] },
       { id: 'b' },
       { id: 'c' },

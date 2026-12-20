@@ -8,6 +8,9 @@ and this project adheres to
 
 ### Added
 
+- ✨(frontend) a logos block: logos scrolling slowly, or standing in rows
+- ✨(frontend) logos also in two opposite rows, or rotating in place
+- ✨(frontend) logos also as a coverflow one swipes through
 - ✨(collaborators) pages and spaces have their own user groups, for mentions
 - ✨(collaborators) platform owners add people straight to any place, by email
 - ✨(frontend) a presentation block: HTML slides readers click through

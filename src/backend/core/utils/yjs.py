@@ -1,6 +1,7 @@
 """Yjs document conversion utilities."""
 
 import base64
+import json
 import re
 
 import pycrdt
@@ -100,16 +101,58 @@ def loop_tables_text(doc):
     )
 
 
+def _logo_names(raw):
+    """The names of the logos kept, as JSON, by a logos block."""
+    try:
+        logos = json.loads(raw or "[]")
+    except ValueError:
+        return []
+    if not isinstance(logos, list):
+        return []
+    return [
+        logo["name"].strip()
+        for logo in logos
+        if isinstance(logo, dict)
+        and isinstance(logo.get("name"), str)
+        and logo["name"].strip()
+    ]
+
+
+def _elements(node):
+    """Every XML element under a fragment or an element, depth first."""
+    for child in node.children:
+        if isinstance(child, pycrdt.XmlElement):
+            yield child
+            yield from _elements(child)
+
+
+def take_logos_text(fragment):
+    """The names of the logos of every logos block, which hold no text.
+
+    A logos block keeps its logos as JSON in an attribute (see frontend
+    .../custom-blocks/logos/model.ts), which pycrdt writes out unescaped:
+    the attribute is emptied here, on a throwaway copy of the document, so
+    that its JSON never reaches the XML parsed for the page's text.
+    """
+    names = []
+    for element in list(_elements(fragment)):
+        if element.tag == "logos":
+            names.extend(_logo_names(element.attributes.get("logos")))
+            element.attributes["logos"] = ""
+    return " ".join(names)
+
+
 def yjs_to_text(update):
-    """Extract text from a raw yjs update, Loop tables included."""
+    """Extract text from a raw yjs update, Loop tables and logos included."""
 
     doc = pycrdt.Doc()
     doc.apply_update(update)
-    xml = str(doc.get("document-store", type=pycrdt.XmlFragment))
-    soup = BeautifulSoup(xml, "lxml-xml")
+    fragment = doc.get("document-store", type=pycrdt.XmlFragment)
+    names = take_logos_text(fragment)
+    soup = BeautifulSoup(str(fragment), "lxml-xml")
     text = soup.get_text(separator=" ", strip=True)
-    tables_text = loop_tables_text(doc)
-    return f"{text} {tables_text}".strip() if tables_text else text
+    extras = " ".join(part for part in (names, loop_tables_text(doc)) if part)
+    return f"{text} {extras}".strip() if extras else text
 
 
 def base64_yjs_to_text(base64_string):

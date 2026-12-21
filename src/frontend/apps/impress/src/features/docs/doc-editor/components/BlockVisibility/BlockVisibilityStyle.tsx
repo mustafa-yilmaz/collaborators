@@ -1,5 +1,4 @@
 import { useEffect, useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
 import * as Y from 'yjs';
 
 import { useAuth } from '@/features/auth';
@@ -8,7 +7,6 @@ import { useHeadingStore } from '../../stores/useHeadingStore';
 
 import {
   Audience,
-  badgesCss,
   hiddenBlocksCss,
   otherAudience,
   useBlockVisibilities,
@@ -16,7 +14,7 @@ import {
 
 interface BlockVisibilityStyleProps {
   ydoc: Y.Doc;
-  /** Editing: every block, the ones kept for one audience marked. */
+  /** Editing: every block, unmarked (the editing views tell them apart). */
   isEditing: boolean;
   /** Editing the view of one audience: only the blocks it sees. */
   editingAudience?: Audience;
@@ -24,7 +22,7 @@ interface BlockVisibilityStyleProps {
 
 /**
  * Collaborators: in a page read live, the blocks kept for the other audience
- * are hidden; while editing, the blocks kept for one audience are marked.
+ * are hidden; while editing one audience's view, those it does not show.
  *
  * Hiding here is only for the blocks shown through the public link alone,
  * which are public anyway: the signed-in-only ones never reach people who are
@@ -35,7 +33,6 @@ export const BlockVisibilityStyle = ({
   isEditing,
   editingAudience,
 }: BlockVisibilityStyleProps) => {
-  const { t } = useTranslation();
   const { authenticated } = useAuth();
   const visibilities = useBlockVisibilities(ydoc);
 
@@ -67,25 +64,11 @@ export const BlockVisibilityStyle = ({
   const css = useMemo(
     () =>
       isEditing
-        ? [
-            editingAudience
-              ? hiddenBlocksCss(visibilities, editingAudience)
-              : '',
-            badgesCss(visibilities, {
-              public: t('Public link only', {
-                description:
-                  'Badge of a block shown only to people opening the public link',
-              }),
-              'signed-in': t('Signed-in only', {
-                description:
-                  'Badge of a block shown only to people who are signed in',
-              }),
-            }),
-          ]
-            .filter(Boolean)
-            .join('\n')
+        ? editingAudience
+          ? hiddenBlocksCss(visibilities, editingAudience)
+          : ''
         : hiddenBlocksCss(visibilities, authenticated ? 'signed-in' : 'public'),
-    [authenticated, editingAudience, isEditing, t, visibilities],
+    [authenticated, editingAudience, isEditing, visibilities],
   );
 
   if (!css) {

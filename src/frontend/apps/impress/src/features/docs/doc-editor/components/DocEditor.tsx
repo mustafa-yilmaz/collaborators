@@ -23,7 +23,7 @@ import { useCollaboration } from '../hook/useCollaboration';
 import { BlockNoteEditor, BlockNoteReader } from './BlockNoteEditor';
 import {
   BlockVisibilityStyle,
-  EditingViewSwitch,
+  EditingViewDefault,
   VisibilityPreviewBanner,
   VisibleContentReader,
   useEditingAudience,
@@ -210,7 +210,7 @@ export const DocCoreEditor = ({ doc, readOnly }: DocCoreEditorProps) => {
 
   return (
     <>
-      <EditingViewSwitch doc={doc} ydoc={provider.doc} />
+      <EditingViewDefault doc={doc} ydoc={provider.doc} />
       <BlockVisibilityStyle
         ydoc={provider.doc}
         isEditing

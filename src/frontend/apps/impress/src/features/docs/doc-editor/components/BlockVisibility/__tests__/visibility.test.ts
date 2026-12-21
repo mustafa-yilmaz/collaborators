@@ -3,14 +3,11 @@ import * as Y from 'yjs';
 
 import {
   BLOCK_VISIBILITY_KEY,
-  badgesCss,
   getBlockVisibility,
   hiddenBlocksCss,
   readVisibilities,
   setBlockVisibility,
 } from '../visibility';
-
-const LABELS = { public: 'Public link only', 'signed-in': 'Signed-in only' };
 
 describe('block visibility', () => {
   it('is everyone unless chosen, and kept in the page', () => {
@@ -47,14 +44,6 @@ describe('block visibility', () => {
     expect(visitors).not.toContain('"b"');
 
     expect(hiddenBlocksCss({}, 'public')).toBe('');
-  });
-
-  it('marks the blocks kept for one audience while editing', () => {
-    const css = badgesCss({ a: 'signed-in', b: 'public' }, LABELS);
-    expect(css).toContain('.bn-block[data-id="a"]::after');
-    expect(css).toContain('"Signed-in only"');
-    expect(css).toContain('"Public link only"');
-    expect(badgesCss({}, LABELS)).toBe('');
   });
 
   it('leaves out ids that are not block ids', () => {

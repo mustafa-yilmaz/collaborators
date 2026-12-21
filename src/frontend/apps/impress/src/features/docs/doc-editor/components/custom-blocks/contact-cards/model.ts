@@ -21,8 +21,8 @@ export const CONTACT_FIELDS = [
   'phone',
   'email',
   'website',
-  'linkedin',
   'linktree',
+  'linkedin',
 ] as const satisfies readonly (keyof Contact)[];
 
 export const MAX_CONTACTS = 12;

@@ -16,6 +16,7 @@ import {
   LogoDisplay,
   LogoSize,
   LogoSpeed,
+  MAX_LOGO_SCALE,
   ROTATE_MS,
   SIZE_PX,
   SPEED_PX,
@@ -57,6 +58,12 @@ const slide = keyframes`
 /** How long a logo of the rotating grid takes to fade out, then in */
 const FADE_MS = 450;
 
+/** Height of a wide logo, between a phone's and a wide screen's */
+const logoHeight = (size: LogoSize) => {
+  const { phone, wide } = SIZE_PX[size];
+  return `clamp(${phone}px, ${(wide / 8).toFixed(1)}vw, ${wide}px)`;
+};
+
 /* Sizes follow the width of the screen, between a phone's and a wide one's */
 const logoCss = (size: LogoSize, grayscale: boolean) => {
   const { phone, wide } = SIZE_PX[size];
@@ -67,10 +74,7 @@ const logoCss = (size: LogoSize, grayscale: boolean) => {
     flex: 0 0 auto;
     /* square and round logos a little taller, to look as big as wide ones
        (--logo-scale, see logoScale) */
-    height: calc(
-      clamp(${phone}px, ${(wide / 8).toFixed(1)}vw, ${wide}px) *
-        var(--logo-scale, 1)
-    );
+    height: calc(${logoHeight(size)} * var(--logo-scale, 1));
 
     img {
       display: block;
@@ -467,6 +471,12 @@ const RotatingGrid = ({
               data-testid="logos-slot"
               $css={css`
                 max-width: 100%;
+                /* as tall as the tallest logo may be, for the block not to
+                   change height as square and wide logos take turns */
+                height: calc(${logoHeight(size)} * ${MAX_LOGO_SCALE});
+                display: flex;
+                align-items: center;
+                justify-content: center;
                 transition: opacity ${FADE_MS}ms ease;
                 opacity: ${fading === slot ? 0 : 1};
                 & img {

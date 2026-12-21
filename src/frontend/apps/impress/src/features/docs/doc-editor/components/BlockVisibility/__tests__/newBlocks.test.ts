@@ -130,6 +130,28 @@ describe('visibilitiesOfNewBlocks', () => {
     );
   });
 
+  it('keeps the visibility of the text after a selection Enter replaced', () => {
+    const editor = makeEditor();
+    editor.updateBlock('shared', { content: 'Hello brave world' });
+    const chosen = chosenAfter(editor, () => {
+      editor.setTextCursorPosition('shared', 'start');
+      const view = editor.prosemirrorView;
+      const from = view.state.selection.from + 6;
+      view.dispatch(
+        view.state.tr.setSelection(
+          TextSelection.create(view.state.doc, from, from + 6),
+        ),
+      );
+      pressEnter(editor);
+    });
+    const texts = editor.document.map((block) =>
+      (block.content as { text: string }[]).map((item) => item.text).join(''),
+    );
+    const holder = editor.document[texts.indexOf('world')];
+    expect(holder.id).not.toBe('shared');
+    expect(chosen[holder.id]).toBe('everyone');
+  });
+
   it('gives the view what is pasted, even where it splits a block', () => {
     const editor = makeEditor();
     const chosen = chosenAfter(editor, () => {

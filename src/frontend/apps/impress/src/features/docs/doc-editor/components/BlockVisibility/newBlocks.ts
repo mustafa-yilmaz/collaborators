@@ -55,9 +55,13 @@ const movedPieces = ({ block, prevBlock }: BlockChange) => {
   return before.slice(kept);
 };
 
-const samePieces = (one: string[], other: string[]) =>
-  one.length === other.length &&
-  one.every((piece, index) => piece === other[index]);
+/** Whether `end` is all of the end of `pieces`, and not nothing. */
+const endsWithAll = (pieces: string[], end: string[]) =>
+  end.length > 0 &&
+  end.length <= pieces.length &&
+  end.every(
+    (piece, index) => piece === pieces[pieces.length - end.length + index],
+  );
 
 const descendantIds = (block: ChangedBlock, ids = new Set<string>()) => {
   block.children?.forEach((child) => {
@@ -111,8 +115,8 @@ export const visibilitiesOfNewBlocks = (
       .map(visibilityOf),
   );
 
-  // a block split in two by Enter: the text after the split is all the
-  // block added holds
+  // a block split in two by Enter: the block added holds the text after
+  // the split
   const splits = own
     .filter((change) => change.type === 'update' && !isPasted)
     .map((change) => ({
@@ -135,7 +139,9 @@ export const visibilitiesOfNewBlocks = (
   });
   splits.forEach(({ blockId, moved }) => {
     const holder = outermost.find(({ block }) =>
-      samePieces(piecesOf(block), moved),
+      // Enter brings nothing new: the new block holds the end of what left
+      // the block (what was selected, and so deleted, is not in it)
+      endsWithAll(moved, piecesOf(block)),
     );
     if (holder) {
       result[holder.block.id] = visibilityOf(blockId);

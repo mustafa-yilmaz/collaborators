@@ -5,6 +5,7 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { validate as uuidValidate } from 'uuid';
 
 import { Loading } from '@/components';
 import { DEFAULT_QUERY_RETRY } from '@/core';
@@ -23,7 +24,7 @@ import { KEY_AUTH, setAuthUrl, useAuth } from '@/features/auth';
 import { PresenterRoot } from '@/features/docs/doc-presenter';
 import { getDocChildren, subPageToTree } from '@/features/docs/doc-tree/';
 import { useLeftPanelStore } from '@/features/left-panel/stores/useLeftPanelStore';
-import { usePublication } from '@/features/publishing/api';
+import { usePageAddress, usePublication } from '@/features/publishing/api';
 import { DocEditorSkeleton, useSkeletonStore } from '@/features/skeletons';
 import { MainLayout } from '@/layouts';
 import { MAIN_LAYOUT_ID } from '@/layouts/conf';
@@ -40,17 +41,42 @@ const DocEditor = dynamic(
   },
 );
 
+/**
+ * Collaborators: a page's short address, /page/<address>/, leads to its own
+ * address, /page/<id>/, keeping any ?query or #anchor
+ */
+const ShortAddressRedirect = ({ address }: { address: string }) => {
+  const { replace, asPath } = useRouter();
+  const { data, error } = usePageAddress(address);
+
+  useEffect(() => {
+    if (data) {
+      const rest = asPath.replace(/^\/page\/[^/?#]+\/?/, '');
+      void replace(`/page/${data.id}/${rest}`);
+    } else if (error) {
+      void replace(error.status === 502 ? '/offline' : '/404');
+    }
+  }, [data, error, asPath, replace]);
+
+  return <Loading />;
+};
+
 export function DocLayout() {
   const {
     query: { id },
   } = useRouter();
+  const isShortAddress = typeof id === 'string' && !uuidValidate(id);
   // Search engines index a page only when it was published allowing it
   const { data: publication } = usePublication(
-    typeof id === 'string' ? id : '',
+    typeof id === 'string' && !isShortAddress ? id : '',
   );
 
   if (typeof id !== 'string') {
     return null;
+  }
+
+  if (isShortAddress) {
+    return <ShortAddressRedirect address={id} />;
   }
 
   return (

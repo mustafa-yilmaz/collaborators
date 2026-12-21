@@ -1,3 +1,4 @@
+import { nodeToBlock } from '@blocknote/core';
 import { Button } from '@gouvfr-lasuite/ui-components';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,9 +10,11 @@ import { Doc, LinkReach, getDocLinkReach } from '@/docs/doc-management';
 import type { DocsBlockNoteEditor } from '../../types';
 
 import {
+  selectedNodesWithoutHidden,
   selectionHoldsHidden,
   touchesHiddenBlocks,
   visibilitiesOfNewBlocks,
+  visibleRangesOfSelection,
 } from './newBlocks';
 import {
   useEditingAudience,
@@ -24,18 +27,7 @@ import {
   readVisibilities,
   setBlockVisibility,
   useBlockVisibilities,
-  withoutHiddenBlocks,
 } from './visibility';
-
-interface NestedBlock {
-  id: string;
-  children?: NestedBlock[];
-}
-
-/** Whether a block is hidden, or holds one that is. */
-const holdsHidden = (block: NestedBlock, hidden: Set<string>): boolean =>
-  hidden.has(block.id) ||
-  !!block.children?.some((child) => holdsHidden(child, hidden));
 
 /**
  * Collaborators: while the view of one audience is edited, the blocks added
@@ -84,8 +76,9 @@ export const useNewBlocksInEditingView = (
       if (!view || !selectionHoldsHidden(view.state, hidden)) {
         return;
       }
-      const selected = editor.getSelection()?.blocks ?? [];
-      const blocks = withoutHiddenBlocks(selected, hidden);
+      const blocks = selectedNodesWithoutHidden(view.state, hidden).map(
+        (node) => nodeToBlock(node, view.state.doc),
+      ) as Parameters<typeof editor.blocksToFullHTML>[0];
       // ProseMirror leaves an event already handled to others
       event.preventDefault();
       event.clipboardData?.setData(
@@ -101,10 +94,12 @@ export const useNewBlocksInEditingView = (
         editor.blocksToMarkdownLossy(blocks),
       );
       if (event.type === 'cut') {
-        // the hidden blocks stay, and the blocks holding them
-        editor.removeBlocks(
-          selected.filter((block) => !holdsHidden(block, hidden)),
+        // what is selected around the hidden blocks, which stay
+        const tr = view.state.tr;
+        visibleRangesOfSelection(view.state, hidden).forEach(([from, to]) =>
+          tr.delete(from, to),
         );
+        view.dispatch(tr);
       }
     };
     view?.dom.addEventListener('copy', onCopy, true);

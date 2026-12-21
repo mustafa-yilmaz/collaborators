@@ -1,4 +1,4 @@
-import type { Node } from '@tiptap/pm/model';
+import { Fragment, type Node } from '@tiptap/pm/model';
 import type { EditorState, Transaction } from '@tiptap/pm/state';
 
 import type { Audience, BlockVisibility } from './visibility';
@@ -153,4 +153,76 @@ export const selectionHoldsHidden = (
     return !holds;
   });
   return holds;
+};
+
+const idOf = (node: Node) => {
+  const id = node.attrs.id as unknown;
+  return typeof id === 'string' ? id : undefined;
+};
+
+/** A node without the hidden blocks it holds, or nothing if it is one. */
+const withoutHidden = (node: Node, hiddenIds: Set<string>): Node | null => {
+  const id = idOf(node);
+  if (id && hiddenIds.has(id)) {
+    return null;
+  }
+  if (node.isLeaf || node.isTextblock) {
+    return node;
+  }
+  const children: Node[] = [];
+  node.content.forEach((child) => {
+    const kept = withoutHidden(child, hiddenIds);
+    if (kept) {
+      children.push(kept);
+    }
+  });
+  return node.copy(Fragment.from(children));
+};
+
+/**
+ * The outermost blocks of the selection, cut to what is selected (the start
+ * of the first block, the end of the last), without the hidden blocks.
+ */
+export const selectedNodesWithoutHidden = (
+  state: EditorState,
+  hiddenIds: Set<string>,
+): Node[] => {
+  const blocks: Node[] = [];
+  const collect = (node: Node) => {
+    if (node.type.isInGroup('bnBlock')) {
+      const kept = withoutHidden(node, hiddenIds);
+      if (kept) {
+        blocks.push(kept);
+      }
+      return;
+    }
+    node.content.forEach(collect);
+  };
+  state.selection.content().content.forEach(collect);
+  return blocks;
+};
+
+/** The parts of the selection outside the hidden blocks, last first. */
+export const visibleRangesOfSelection = (
+  state: EditorState,
+  hiddenIds: Set<string>,
+): [number, number][] => {
+  const { from, to } = state.selection;
+  const ranges: [number, number][] = [];
+  let start = from;
+  state.doc.nodesBetween(from, to, (node, pos) => {
+    const id = idOf(node);
+    if (!id || !hiddenIds.has(id)) {
+      return true;
+    }
+    if (pos > start) {
+      ranges.push([start, pos]);
+    }
+    start = Math.max(start, pos + node.nodeSize);
+    return false;
+  });
+  if (to > start) {
+    ranges.push([start, to]);
+  }
+  return ranges.reverse();
 };

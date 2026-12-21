@@ -1,11 +1,13 @@
-import { BlockNoteEditor } from '@blocknote/core';
+import { BlockNoteEditor, nodeToBlock } from '@blocknote/core';
 import { TextSelection } from '@tiptap/pm/state';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
+  selectedNodesWithoutHidden,
   selectionHoldsHidden,
   touchesHiddenBlocks,
   visibilitiesOfNewBlocks,
+  visibleRangesOfSelection,
 } from '../newBlocks';
 import type { BlockVisibility } from '../visibility';
 
@@ -252,5 +254,48 @@ describe('touchesHiddenBlocks', () => {
     expect(
       selectionHoldsHidden(editor.prosemirrorView.state, new Set(['a'])),
     ).toBe(false);
+  });
+
+  // "First" and "Last" selected from their middle: "rst" … "La"
+  const selectMiddles = (editor: BlockNoteEditor) => {
+    const view = editor.prosemirrorView;
+    editor.setTextCursorPosition('a', 'start');
+    const from = view.state.selection.from + 2;
+    editor.setTextCursorPosition('b', 'start');
+    const to = view.state.selection.from + 2;
+    view.dispatch(
+      view.state.tr.setSelection(
+        TextSelection.create(view.state.doc, from, to),
+      ),
+    );
+    return view;
+  };
+
+  it('copies only what is selected around hidden blocks', () => {
+    const editor = makeThreeBlocks();
+    const view = selectMiddles(editor);
+    const nodes = selectedNodesWithoutHidden(view.state, new Set(['hidden']));
+    expect(nodes.map((node) => node.textContent)).toEqual(['rst', 'La']);
+    const blocks = nodes.map((node) =>
+      nodeToBlock(node, view.state.doc),
+    ) as Parameters<typeof editor.blocksToMarkdownLossy>[0];
+    expect(editor.blocksToMarkdownLossy(blocks)).toBe('rst\n\nLa\n');
+  });
+
+  it('cuts only what is selected around hidden blocks', () => {
+    const editor = makeThreeBlocks();
+    const unsubscribe = guard(editor, ['hidden']);
+    const view = selectMiddles(editor);
+    const tr = view.state.tr;
+    visibleRangesOfSelection(view.state, new Set(['hidden'])).forEach(
+      ([from, to]) => tr.delete(from, to),
+    );
+    view.dispatch(tr);
+    unsubscribe();
+    const texts = editor.document.map((block) =>
+      (block.content as { text: string }[]).map((item) => item.text).join(''),
+    );
+    expect(texts).toEqual(['Fi', 'Not in this view', 'st']);
+    expect(editor.document[1].id).toBe('hidden');
   });
 });

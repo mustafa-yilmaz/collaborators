@@ -71,6 +71,9 @@ const ContactCardsStyle = createGlobalStyle`
     gap: 8px;
     min-width: 0;
   }
+  .contact-card__brand {
+    flex: none;
+  }
   .contact-card__way .material-icons,
   .contact-card__way [class*='material'] {
     flex: none;
@@ -87,13 +90,38 @@ const ContactCardsStyle = createGlobalStyle`
   }
 `;
 
+/** The marks of the services, drawn in their own colours. */
+const BRAND_ICONS = {
+  linkedin: {
+    color: '#0A66C2',
+    path: 'M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z',
+  },
+  linktree: {
+    color: '#43E55E',
+    path: 'm13.736 5.853 4.005-4.117 2.325 2.381-4.201 4.005h5.909v3.305h-5.937l4.229 4.108-2.325 2.334-5.741-5.769-5.741 5.769-2.325-2.325 4.229-4.108H2.226V8.122h5.909L3.934 4.117l2.325-2.381 4.005 4.117V0h3.472zm-3.472 10.306h3.472V24h-3.472z',
+  },
+} as const;
+
+const BrandIcon = ({ brand }: { brand: keyof typeof BRAND_ICONS }) => (
+  <svg
+    className="contact-card__brand"
+    viewBox="0 0 24 24"
+    width="16"
+    height="16"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <path fill={BRAND_ICONS[brand].color} d={BRAND_ICONS[brand].path} />
+  </svg>
+);
+
 const Way = ({
   icon,
   text,
   href,
   label,
 }: {
-  icon: string;
+  icon: string | keyof typeof BRAND_ICONS;
   text: string;
   href: string | null;
   label: string;
@@ -104,7 +132,11 @@ const Way = ({
   const external = !!href && /^https?:/i.test(href);
   return (
     <div className="contact-card__way">
-      <Icon iconName={icon} $size="16px" aria-hidden="true" />
+      {icon in BRAND_ICONS ? (
+        <BrandIcon brand={icon as keyof typeof BRAND_ICONS} />
+      ) : (
+        <Icon iconName={icon} $size="16px" aria-hidden="true" />
+      )}
       {href ? (
         <a
           href={href}
@@ -130,6 +162,7 @@ export const ContactCard = ({ contact }: { contact: Contact }) => {
     contact.email,
     contact.website,
     contact.linkedin,
+    contact.linktree,
   ].some((value) => value.trim());
   return (
     <div className="contact-card" data-testid="contact-card">
@@ -168,10 +201,16 @@ export const ContactCard = ({ contact }: { contact: Contact }) => {
             label={t('Website', { description: 'Contact card: website' })}
           />
           <Way
-            icon="work"
+            icon="linkedin"
             text={contact.linkedin}
             href={webHref(contact.linkedin)}
             label="LinkedIn"
+          />
+          <Way
+            icon="linktree"
+            text={contact.linktree}
+            href={webHref(contact.linktree)}
+            label="Linktree"
           />
         </div>
       )}
@@ -192,6 +231,7 @@ const fieldLabel = (
     email: t('E-mail', { description: 'Contact card field' }),
     website: t('Website', { description: 'Contact card field' }),
     linkedin: t('LinkedIn address', { description: 'Contact card field' }),
+    linktree: t('Linktree address', { description: 'Contact card field' }),
   })[field];
 
 interface ContactCardsViewProps {
@@ -367,7 +407,7 @@ export const ContactCardsBlock = createReactBlockSpec(
     content: 'none',
     propSchema: {
       // the contacts, as JSON: [{ name, role, organisation, place, phone,
-      // email, website, linkedin }]
+      // email, website, linkedin, linktree }]
       contacts: { default: JSON.stringify([emptyContact()]) },
     },
   },

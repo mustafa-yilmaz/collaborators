@@ -10,6 +10,7 @@ export interface Contact {
   email: string;
   website: string;
   linkedin: string;
+  linktree: string;
 }
 
 export const CONTACT_FIELDS = [
@@ -21,6 +22,7 @@ export const CONTACT_FIELDS = [
   'email',
   'website',
   'linkedin',
+  'linktree',
 ] as const satisfies readonly (keyof Contact)[];
 
 export const MAX_CONTACTS = 12;
@@ -35,6 +37,7 @@ export const emptyContact = (): Contact => ({
   email: '',
   website: '',
   linkedin: '',
+  linktree: '',
 });
 
 /** The contacts kept in the block, whatever was stored. */

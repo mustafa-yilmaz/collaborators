@@ -22,6 +22,7 @@ describe('contact cards on the server', () => {
         email: 'f@example.com',
         website: '',
         linkedin: '',
+        linktree: '',
       },
     ]);
     expect(contactsOf('nope')).toEqual([]);

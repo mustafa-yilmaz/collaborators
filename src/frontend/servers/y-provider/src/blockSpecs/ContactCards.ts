@@ -7,7 +7,7 @@ const contactCardsConfig = {
   type: 'contactCards' as const,
   propSchema: {
     // the contacts, as JSON: [{ name, role, organisation, place, phone,
-    // email, website, linkedin }]
+    // email, website, linkedin, linktree }]
     contacts: { default: '[]' as string },
   },
   content: 'none' as const,
@@ -22,6 +22,7 @@ const FIELDS = [
   'email',
   'website',
   'linkedin',
+  'linktree',
 ] as const;
 
 type Contact = Record<(typeof FIELDS)[number], string>;
@@ -89,6 +90,7 @@ const buildContactCardsDom = (block: { props: { contacts: string } }) => {
         ['email', emailHref],
         ['website', webHref],
         ['linkedin', webHref],
+        ['linktree', webHref],
       ] as const
     ).forEach(([field, hrefOf]) => {
       if (!contact[field]) {

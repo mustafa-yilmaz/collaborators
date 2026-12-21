@@ -6,6 +6,9 @@ and this project adheres to
 
 ## [Unreleased]
 
+- 🐛(backend) a page’s text no longer holds the raw data of its contact cards
+- 💄(frontend) the join button’s picture is only for the sign up / sign in page
+
 - ✨(backend) link previews and search engines read a public page’s title, cover image and text
 - ♿️(frontend) an image’s file name is no longer read out as its description
 

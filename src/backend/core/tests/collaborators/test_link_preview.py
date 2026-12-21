@@ -98,17 +98,20 @@ def test_preview_indexable_and_described_cover():
 
 
 def test_preview_join_button_picture_and_hidden_blocks():
-    """The join button's picture comes first; signed-in-only images never."""
+    """The join button's picture is for the sign-up page only; signed-in-only
+    images never show."""
     page = factories.DocumentFactory(link_reach="public")
     update = page_update(
         [
             ("b1", "image", {"url": "/media/p/attachments/secret.png"}, ""),
             ("b2", "joinButton", {"picture": "https://cdn.example/join.png"}, ""),
+            ("b3", "image", {"url": COVER}, ""),
         ],
         visibility={"b1": "signed-in"},
     )
     html = get_preview(page.id, update).content.decode()
-    assert "https://cdn.example/join.png" in html
+    assert "cover.png" in html
+    assert "join.png" not in html
     assert "secret.png" not in html
 
     update = page_update(
@@ -130,26 +133,6 @@ def test_preview_of_a_private_or_missing_page_tells_nothing():
         assert "<title>Collaborators</title>" in html
         assert "Secret" not in html and "secret" not in html
         assert '<meta name="robots" content="noindex">' in html
-
-
-def test_preview_join_button_in_a_column():
-    """A join button's picture counts wherever the button stands."""
-    page = factories.DocumentFactory(link_reach="public")
-    doc = pycrdt.Doc()
-    fragment = doc.get("document-store", type=pycrdt.XmlFragment)
-    group = fragment.children.append(pycrdt.XmlElement("blockGroup"))
-    image = group.children.append(pycrdt.XmlElement("blockContainer", {"id": "i"}))
-    image.children.append(pycrdt.XmlElement("image", {"url": COVER}))
-    columns = group.children.append(pycrdt.XmlElement("blockContainer", {"id": "cols"}))
-    column_list = columns.children.append(pycrdt.XmlElement("columnList"))
-    column = column_list.children.append(pycrdt.XmlElement("column"))
-    button = column.children.append(pycrdt.XmlElement("blockContainer", {"id": "j"}))
-    button.children.append(
-        pycrdt.XmlElement("joinButton", {"picture": "https://cdn.example/j.png"})
-    )
-    html = get_preview(page.id, doc.get_update()).content.decode()
-    assert "https://cdn.example/j.png" in html
-    assert "cover.png" not in html
 
 
 def test_short_address_of_32_hex_characters():

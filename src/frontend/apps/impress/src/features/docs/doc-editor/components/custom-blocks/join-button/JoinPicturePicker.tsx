@@ -90,7 +90,7 @@ export const JoinPicturePicker = ({
   return (
     <Box $gap="2xs" data-testid="join-picture-picker">
       <Text $size="sm" $weight="600">
-        {t('Picture of the sign-up page', {
+        {t('Picture of the sign up / sign in page', {
           description:
             'Join button block: title of the setting for the picture shown on the sign-up page',
         })}
@@ -112,10 +112,13 @@ export const JoinPicturePicker = ({
           />
         ) : (
           <Text $size="xs" $variation="secondary">
-            {t('The image at the top of the page', {
-              description:
-                'Join button block: the sign-up page shows the image at the top of the page',
-            })}
+            {t(
+              'None chosen: the sign up / sign in page shows the page’s first image',
+              {
+                description:
+                  'Join button block: no picture chosen, the sign-up page shows the first image of the page',
+              },
+            )}
           </Text>
         )}
         {upload && (
@@ -137,10 +140,15 @@ export const JoinPicturePicker = ({
           </Button>
         )}
         {picture && (
-          <Button size="small" variant="tertiary" onClick={() => onChange('')}>
-            {t('Use the image at the top of the page', {
+          <Button
+            size="small"
+            variant="tertiary"
+            icon={<Icon iconName="delete" $size="16px" $color="inherit" />}
+            onClick={() => onChange('')}
+          >
+            {t('Remove this picture', {
               description:
-                'Join button block: goes back to the default picture of the sign-up page',
+                'Join button block: removes the picture chosen for the sign-up page',
             })}
           </Button>
         )}

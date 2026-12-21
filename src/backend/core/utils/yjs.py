@@ -150,6 +150,48 @@ def take_logos_text(fragment):
     return " ".join(names)
 
 
+def _contact_texts(raw):
+    """Who the contacts of a contact cards block are (kept as JSON): their
+    names, roles, organisations and places, not their phones or addresses."""
+    try:
+        contacts = json.loads(raw or "[]")
+    except ValueError:
+        return []
+    if not isinstance(contacts, list):
+        return []
+    texts = []
+    for contact in contacts:
+        if not isinstance(contact, dict):
+            continue
+        for key in ("name", "role", "organisation", "place"):
+            value = contact.get(key)
+            if isinstance(value, str) and value.strip():
+                texts.append(value.strip())
+    return texts
+
+
+def take_attributes_text(fragment):
+    """The text that blocks keep in attributes, then no attribute at all.
+
+    pycrdt writes attributes out unescaped: a quote in one (the JSON of a
+    contact cards block, a caption...) breaks the XML parsed for the page's
+    text, and what follows spills into it. Every attribute is emptied here,
+    on a throwaway copy of the document, once the words that count are
+    taken: the contacts of contact cards and the captions of media.
+    """
+    texts = []
+    for element in list(_elements(fragment)):
+        if element.tag == "contactCards":
+            texts.extend(_contact_texts(element.attributes.get("contacts")))
+        elif element.tag in ("image", "video", "audio", "file"):
+            caption = element.attributes.get("caption")
+            if isinstance(caption, str) and caption.strip():
+                texts.append(caption.strip())
+        for key in dict(element.attributes):
+            element.attributes[key] = ""
+    return " ".join(texts)
+
+
 def yjs_to_text(update):
     """Extract text from a raw yjs update, Loop tables and logos included."""
 
@@ -157,9 +199,12 @@ def yjs_to_text(update):
     doc.apply_update(update)
     fragment = doc.get("document-store", type=pycrdt.XmlFragment)
     names = take_logos_text(fragment)
+    attributes = take_attributes_text(fragment)
     soup = BeautifulSoup(str(fragment), "lxml-xml")
     text = soup.get_text(separator=" ", strip=True)
-    extras = " ".join(part for part in (names, loop_tables_text(doc)) if part)
+    extras = " ".join(
+        part for part in (attributes, names, loop_tables_text(doc)) if part
+    )
     return f"{text} {extras}".strip() if extras else text
 
 

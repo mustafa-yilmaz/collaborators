@@ -17,6 +17,8 @@ and this project adheres to
 - ✨(collaborators) each block shown to everyone, the public link or signed-in
 - ✨(frontend) edit the public link view or the signed-in view of a page apart
 - 💄(frontend) editing views in a tab bar under the Editing button, signed-in view first
+- ✨(frontend) set the visibility of blocks selected with a dragged rectangle
+- 💄(frontend) no visibility badges or lines on blocks while editing
 - ✨(frontend) preview a page as its public link and signed-in readers see it
 - 🔒️(backend) readers not signed in get a copy without signed-in-only blocks
 - ✨(collaborators) pages and spaces have their own user groups, for mentions

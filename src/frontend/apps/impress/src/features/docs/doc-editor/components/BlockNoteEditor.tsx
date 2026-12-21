@@ -33,7 +33,7 @@ import {
   useCreateBlockNote,
 } from '@blocknote/react';
 import { FindAndReplace } from '@tiptap/extension-find-and-replace';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { WebsocketProvider } from 'y-websocket';
@@ -71,6 +71,7 @@ import BlockNoteAI from './AI';
 import { BlockMotion } from './BlockMotion/BlockMotion';
 import { BlockNoteSuggestionMenu } from './BlockNoteSuggestionMenu';
 import { BlockNoteToolbar } from './BlockNoteToolBar/BlockNoteToolbar';
+import { BlockMarquee } from './BlockVisibility/BlockMarquee';
 import { useNewBlocksInEditingView } from './BlockVisibility/EditingView';
 import { DocsSideMenu } from './DocsSideMenu/DocsSideMenu';
 import {
@@ -416,6 +417,16 @@ export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
   // Collaborators: what is added in one audience's view is for it alone
   useNewBlocksInEditingView(editor, provider.doc, doc.id);
 
+  // Collaborators: the page's blank space, where a rectangle selects blocks
+  const [pageArea, setPageArea] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setPageArea(
+      refEditorContainer.current?.closest<HTMLElement>(
+        '.--docs--editor-container',
+      ) ?? null,
+    );
+  }, []);
+
   // Once another window takes the focus, the editor's selection is no longer
   // shown in blue (see DocsEditorStyle), until the page is used again
   useEffect(() => {
@@ -450,6 +461,11 @@ export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
           currentUserAvatarUrl={currentUserAvatarUrl}
         />
         <DocsFindReplaceStyle />
+        <BlockMarquee
+          editor={editor}
+          ydoc={provider.doc}
+          container={pageArea}
+        />
         <BlockNoteView
           className="--docs--main-editor"
           editor={editor}

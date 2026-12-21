@@ -104,9 +104,9 @@ export const useBlockVisibilities = (ydoc?: Y.Doc | null): Visibilities => {
 };
 
 // BlockNote's ids are uuids; anything else is left out of the style sheet
-const SAFE_ID = /^[\w-]+$/;
+export const SAFE_ID = /^[\w-]+$/;
 
-const blockSelector = (blockId: string, part: string) =>
+export const blockSelector = (blockId: string, part: string) =>
   `.--docs--main-editor .${part}[data-id="${blockId}"]`;
 
 /**
@@ -123,54 +123,6 @@ export const hiddenBlocksCss = (
     .map(([blockId]) => blockSelector(blockId, 'bn-block-outer'));
   return selectors.length ? `${selectors.join(',\n')} { display: none; }` : '';
 };
-
-export interface BadgeLabels {
-  public: string;
-  'signed-in': string;
-}
-
-/** The style sheet marking, while editing, the blocks shown to one audience. */
-export const badgesCss = (visibilities: Visibilities, labels: BadgeLabels) =>
-  AUDIENCES.map((audience) => {
-    const blocks = Object.entries(visibilities).filter(
-      ([blockId, value]) => value === audience && SAFE_ID.test(blockId),
-    );
-    if (!blocks.length) {
-      return '';
-    }
-    const color =
-      audience === 'public'
-        ? 'var(--c--globals--colors--success-500, #1f8a4c)'
-        : 'var(--c--globals--colors--brand-500, #5c5ce6)';
-    const outer = blocks
-      .map(([blockId]) => blockSelector(blockId, 'bn-block'))
-      .join(',\n');
-    const badge = blocks
-      .map(([blockId]) => `${blockSelector(blockId, 'bn-block')}::after`)
-      .join(',\n');
-    return `${outer} {
-  position: relative;
-  box-shadow: inset 3px 0 0 ${color};
-  border-radius: 2px;
-}
-${badge} {
-  content: ${JSON.stringify(labels[audience])};
-  position: absolute;
-  top: 2px;
-  right: 0;
-  padding: 0 6px;
-  border-radius: 8px;
-  font-size: 11px;
-  line-height: 18px;
-  color: #fff;
-  background: ${color};
-  pointer-events: none;
-  user-select: none;
-  z-index: 1;
-}`;
-  })
-    .filter(Boolean)
-    .join('\n');
 
 /** The ids of the blocks a page hides from `audience`. */
 export const hiddenBlockIds = (

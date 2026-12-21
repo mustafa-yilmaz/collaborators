@@ -113,6 +113,8 @@ describe('useUploadStatus', () => {
         },
       ],
       replaceBlocks,
+      transact: (change: (tr: { setMeta: () => void }) => void) =>
+        change({ setMeta: () => {} }),
       onUploadEnd: vi.fn(),
     } as unknown as DocsBlockNoteEditor;
 

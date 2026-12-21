@@ -71,6 +71,7 @@ import BlockNoteAI from './AI';
 import { BlockMotion } from './BlockMotion/BlockMotion';
 import { BlockNoteSuggestionMenu } from './BlockNoteSuggestionMenu';
 import { BlockNoteToolbar } from './BlockNoteToolBar/BlockNoteToolbar';
+import { useNewBlocksInEditingView } from './BlockVisibility/EditingView';
 import { DocsSideMenu } from './DocsSideMenu/DocsSideMenu';
 import {
   CalloutBlock,
@@ -411,6 +412,9 @@ export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
   usePageAssignments(editor, doc.id, !!doc.abilities.partial_update);
 
   useScrollToBlockAnchor();
+
+  // Collaborators: what is added in one audience's view is for it alone
+  useNewBlocksInEditingView(editor, provider.doc, doc.id);
 
   // Once another window takes the focus, the editor's selection is no longer
   // shown in blue (see DocsEditorStyle), until the page is used again

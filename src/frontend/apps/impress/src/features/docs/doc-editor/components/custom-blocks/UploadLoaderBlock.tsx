@@ -17,6 +17,7 @@ import { isSafeUrl } from '@/utils/url';
 import { loopCheckDocMediaStatus } from '../../api';
 import Loader from '../../assets/loader.svg';
 import Warning from '../../assets/warning.svg';
+import { APP_CHANGE } from '../BlockVisibility/newBlocks';
 
 type UploadLoaderPropSchema = {
   readonly information: { readonly default: '' };
@@ -87,22 +88,26 @@ const UploadLoaderBlockComponent = ({
         setTimeout(() => {
           // Replace the loading block with the resource block (image, audio, video, pdf ...)
           try {
-            editor.replaceBlocks(
-              [block.id],
-              [
-                {
-                  type: block.props.blockUploadType,
-                  props: {
-                    url: `${mediaUrl}${response.file}`,
-                    showPreview: block.props.blockUploadShowPreview,
-                    name: block.props.blockUploadName,
-                    caption: block.props.blockUploadCaption,
-                    backgroundColor: 'default',
-                    textAlignment: block.props.blockUploadTextAlignment,
-                  },
-                } as never,
-              ],
-            );
+            // a change of the app's, not the person's: made in any view
+            editor.transact((tr) => {
+              tr.setMeta(APP_CHANGE, true);
+              editor.replaceBlocks(
+                [block.id],
+                [
+                  {
+                    type: block.props.blockUploadType,
+                    props: {
+                      url: `${mediaUrl}${response.file}`,
+                      showPreview: block.props.blockUploadShowPreview,
+                      name: block.props.blockUploadName,
+                      caption: block.props.blockUploadCaption,
+                      backgroundColor: 'default',
+                      textAlignment: block.props.blockUploadTextAlignment,
+                    },
+                  } as never,
+                ],
+              );
+            });
           } catch {
             /* During collaboration, another user might have updated the block */
           }
@@ -120,12 +125,15 @@ const UploadLoaderBlockComponent = ({
         );
 
         try {
-          editor.updateBlock(block.id, {
-            type: 'uploadLoader',
-            props: {
-              type: 'warning',
-              information,
-            },
+          editor.transact((tr) => {
+            tr.setMeta(APP_CHANGE, true);
+            editor.updateBlock(block.id, {
+              type: 'uploadLoader',
+              props: {
+                type: 'warning',
+                information,
+              },
+            });
           });
           announce(information, 'assertive');
         } catch {

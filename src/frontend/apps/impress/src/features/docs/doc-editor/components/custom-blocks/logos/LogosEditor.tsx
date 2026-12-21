@@ -221,13 +221,6 @@ export const LogosEditor = ({
               }),
             },
             {
-              value: 'coverflow',
-              label: t('Coverflow', {
-                description:
-                  'Logos one swipes through, the middle one facing the reader',
-              }),
-            },
-            {
               value: 'static',
               label: t('Static', {
                 description: 'Logos standing still, in rows',

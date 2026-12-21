@@ -10,10 +10,8 @@ import {
   Logo,
   asDisplay,
   copiesToFill,
-  coverflowTurnAt,
   moveLogo,
   nameFromFile,
-  nearestCard,
   nextRotation,
   normalizeLink,
   parseLogos,
@@ -76,8 +74,9 @@ describe('the logos of a block', () => {
     expect(copiesToFill(300, 0)).toBe(2);
   });
 
-  test('saved in two rows (no longer offered) scroll', () => {
+  test('saved in two rows or a coverflow (no longer offered) scroll', () => {
     expect(asDisplay('rows')).toBe('scroll');
+    expect(asDisplay('coverflow')).toBe('scroll');
     expect(asDisplay('static')).toBe('static');
     expect(asDisplay(undefined)).toBe('scroll');
   });
@@ -91,25 +90,12 @@ describe('the logos of a block', () => {
     expect(staticColumns(2000, 'medium', 1)).toBe(1);
   });
 
-  test('in a coverflow, turn away from the middle on both sides', () => {
-    const middle = coverflowTurnAt(0);
-    expect(Math.abs(middle.rotate)).toBe(0);
-    expect(middle.scale).toBe(1);
-    expect(middle.opacity).toBe(1);
-    const right = coverflowTurnAt(1);
-    const left = coverflowTurnAt(-1);
-    expect(right.rotate).toBeCloseTo(-55);
-    expect(left.rotate).toBeCloseTo(55);
-    expect(right.translate).toBeCloseTo(30);
-    expect(right.scale).toBeCloseTo(0.75);
-    expect(coverflowTurnAt(5)).toEqual(right);
-    expect(nearestCard([50, 150, 250], 160)).toBe(1);
-  });
-
   test('rotate through every logo, never twice on screen', () => {
     expect(slotsFor(360, 'medium', 10)).toBe(2);
     expect(slotsFor(2000, 'medium', 10)).toBe(6);
-    expect(slotsFor(2000, 'medium', 3)).toBe(3);
+    // always one logo waiting, so that a few logos still rotate
+    expect(slotsFor(2000, 'medium', 3)).toBe(2);
+    expect(slotsFor(2000, 'medium', 2)).toBe(1);
     let rotation = startRotation(3);
     const seen = new Set(rotation.shown);
     for (let i = 0; i < 12; i++) {
@@ -200,25 +186,6 @@ describe('the logos moving in other ways', () => {
     // every logo is read out and reached by Tab, the spots are not
     expect(screen.getAllByRole('img')).toHaveLength(MANY.length);
     expect(screen.getByTestId('logos-all').children).toHaveLength(MANY.length);
-  });
-});
-
-describe('the logos swiped through', () => {
-  test('one card each, the row reached by Tab to scroll by keyboard', () => {
-    render(
-      <LogosDisplay
-        logos={[ACME, GLOBEX]}
-        display="coverflow"
-        speed="slow"
-        size="medium"
-        grayscale={false}
-      />,
-      { wrapper: AppWrapper },
-    );
-    const row = screen.getByTestId('logos-coverflow');
-    expect(row).toHaveAttribute('tabindex', '0');
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
-    expect(screen.getByRole('img', { name: 'Globex' })).toBeInTheDocument();
   });
 });
 

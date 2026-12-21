@@ -194,7 +194,9 @@ const ScrollingStrip = ({
       observer.observe(viewport.current);
     }
     if (row.current) {
-      observer.observe(row.current);
+      // the border box, so that a new gap after the last logo (padding)
+      // measures the row again and the strip slides by its whole width
+      observer.observe(row.current, { box: 'border-box' });
     }
     measure();
     return () => observer.disconnect();

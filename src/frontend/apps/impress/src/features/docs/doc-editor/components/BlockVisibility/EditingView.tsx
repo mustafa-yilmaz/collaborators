@@ -71,28 +71,29 @@ export const useNewBlocksInEditingView = (
 
     // copying across hidden blocks copies the selected blocks without them
     const view = editor.prosemirrorView;
-    const onCopy = (event: ClipboardEvent) => {
+    // what goes on the clipboard, or with a drag: the selection without the
+    // hidden blocks, if it runs across any
+    const writeVisible = (data: DataTransfer | null) => {
       const hidden = hiddenBlockIds(readVisibilities(ydoc), audience);
-      if (!view || !selectionHoldsHidden(view.state, hidden)) {
-        return;
+      if (!view || !data || !selectionHoldsHidden(view.state, hidden)) {
+        return false;
       }
       const blocks = selectedNodesWithoutHidden(view.state, hidden).map(
         (node) => nodeToBlock(node, view.state.doc),
       ) as Parameters<typeof editor.blocksToFullHTML>[0];
+      data.clearData();
+      data.setData('blocknote/html', editor.blocksToFullHTML(blocks));
+      data.setData('text/html', editor.blocksToHTMLLossy(blocks));
+      data.setData('text/plain', editor.blocksToMarkdownLossy(blocks));
+      return hidden;
+    };
+    const onCopy = (event: ClipboardEvent) => {
+      const hidden = writeVisible(event.clipboardData);
+      if (!hidden || !view) {
+        return;
+      }
       // ProseMirror leaves an event already handled to others
       event.preventDefault();
-      event.clipboardData?.setData(
-        'blocknote/html',
-        editor.blocksToFullHTML(blocks),
-      );
-      event.clipboardData?.setData(
-        'text/html',
-        editor.blocksToHTMLLossy(blocks),
-      );
-      event.clipboardData?.setData(
-        'text/plain',
-        editor.blocksToMarkdownLossy(blocks),
-      );
       if (event.type === 'cut') {
         // what is selected around the hidden blocks, which stay
         const tr = view.state.tr;
@@ -102,6 +103,17 @@ export const useNewBlocksInEditingView = (
         view.dispatch(tr);
       }
     };
+    // after BlockNote's handle has selected the blocks dragged and given them
+    // to the drag (they may be dropped in another page)
+    const onDragStart = (event: DragEvent) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest('.bn-side-menu')
+      ) {
+        writeVisible(event.dataTransfer);
+      }
+    };
+    document.addEventListener('dragstart', onDragStart);
     view?.dom.addEventListener('copy', onCopy, true);
     view?.dom.addEventListener('cut', onCopy, true);
 
@@ -110,6 +122,7 @@ export const useNewBlocksInEditingView = (
       unsubscribe?.();
       view?.dom.removeEventListener('copy', onCopy, true);
       view?.dom.removeEventListener('cut', onCopy, true);
+      document.removeEventListener('dragstart', onDragStart);
     };
   }, [audience, editor, ydoc]);
 };

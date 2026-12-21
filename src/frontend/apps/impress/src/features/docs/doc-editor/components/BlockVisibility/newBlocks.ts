@@ -144,6 +144,12 @@ export const visibilitiesOfNewBlocks = (
   return result;
 };
 
+/**
+ * The mark of a change the app makes by itself, not the person editing (a
+ * file's block replacing its upload's once checked): made in any view.
+ */
+export const APP_CHANGE = 'collaborators-app-change';
+
 const blocksAmong = (doc: Node, ids: Set<string>) => {
   const found = new Map<string, Node>();
   doc.descendants((node) => {
@@ -166,7 +172,12 @@ export const touchesHiddenBlocks = (
   tr: Transaction,
   hiddenIds: Set<string>,
 ) => {
-  if (!hiddenIds.size || !tr.docChanged || tr.getMeta('y-sync$')) {
+  if (
+    !hiddenIds.size ||
+    !tr.docChanged ||
+    tr.getMeta('y-sync$') ||
+    tr.getMeta(APP_CHANGE)
+  ) {
     return false;
   }
   const after = blocksAmong(tr.doc, hiddenIds);

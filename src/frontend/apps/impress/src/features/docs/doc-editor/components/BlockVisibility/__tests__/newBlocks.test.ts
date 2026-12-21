@@ -3,6 +3,7 @@ import { TextSelection } from '@tiptap/pm/state';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
+  APP_CHANGE,
   selectedNodesWithoutHidden,
   selectionHoldsHidden,
   touchesHiddenBlocks,
@@ -314,6 +315,17 @@ describe('touchesHiddenBlocks', () => {
       'hidden',
       'b',
     ]);
+  });
+
+  it('lets the app replace a hidden block (an upload once checked)', () => {
+    const editor = makeThreeBlocks();
+    const unsubscribe = guard(editor, ['hidden']);
+    editor.transact((tr) => {
+      tr.setMeta(APP_CHANGE, true);
+      editor.updateBlock('hidden', { content: 'Checked' });
+    });
+    unsubscribe();
+    expect(editor.document[1].content).toMatchObject([{ text: 'Checked' }]);
   });
 
   it('lets the blocks of the view be edited', () => {

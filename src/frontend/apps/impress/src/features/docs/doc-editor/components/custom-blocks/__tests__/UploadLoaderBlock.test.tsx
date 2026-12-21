@@ -84,6 +84,8 @@ describe('UploadLoaderBlock', () => {
         editor={{
           isEditable: true,
           replaceBlocks,
+          transact: (change: (tr: { setMeta: () => void }) => void) =>
+            change({ setMeta: () => {} }),
         }}
       />,
       { wrapper: AppWrapper },

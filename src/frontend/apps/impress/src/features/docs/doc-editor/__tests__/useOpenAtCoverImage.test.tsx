@@ -3,10 +3,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { MAIN_LAYOUT_ID } from '@/layouts/conf';
 
-import {
-  findCoverImage,
-  useOpenAtCoverImage,
-} from '../hook/useOpenAtCoverImage';
+import { findCover, useOpenAtCoverImage } from '../hook/useOpenAtCoverImage';
 
 // as BlockNote renders them, React block views wrapping their content
 const block = (type: string, inner = '', wrapped = type === 'image') =>
@@ -39,7 +36,59 @@ describe('the public link opening at the cover image', () => {
       block('heading', 'Calls'),
       block('image', '<img src="cover.png" />'),
     );
-    expect(findCoverImage(main)).toBe(main.querySelector('img'));
+    expect(findCover(main)).toBe(main.querySelector('img'));
+  });
+
+  test('a presentation among the first blocks is a cover too', () => {
+    const main = page(
+      block('heading', 'Calls'),
+      block(
+        'presentation',
+        '<div data-testid="presentation-block"><iframe></iframe></div>',
+        true,
+      ),
+    );
+    expect(findCover(main)).toBe(
+      main.querySelector('[data-testid="presentation-block"]'),
+    );
+  });
+
+  test('scrolls to a presentation once it has its height', () => {
+    const main = page(
+      block(
+        'presentation',
+        '<div data-testid="presentation-block"></div>',
+        true,
+      ),
+    );
+    const slides = main.querySelector(
+      '[data-testid="presentation-block"]',
+    ) as HTMLElement;
+    let height = 0;
+    vi.spyOn(slides, 'getBoundingClientRect').mockImplementation(
+      () => ({ top: 300, height }) as DOMRect,
+    );
+    vi.spyOn(main, 'getBoundingClientRect').mockReturnValue({
+      top: 0,
+    } as DOMRect);
+    const scrollTo = vi.fn();
+    main.scrollTo = scrollTo;
+
+    vi.useFakeTimers();
+    renderHook(() => useOpenAtCoverImage('p-1', true));
+    vi.advanceTimersByTime(200);
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    // it renders
+    height = 400;
+    slides.appendChild(document.createElement('iframe'));
+    vi.useRealTimers();
+    return new Promise<void>((resolve) =>
+      setTimeout(() => {
+        expect(scrollTo).toHaveBeenCalledWith({ top: 300 });
+        resolve();
+      }, 0),
+    );
   });
 
   test('an image further down the page is no cover', () => {
@@ -49,7 +98,7 @@ describe('the public link opening at the cover image', () => {
       block('paragraph', 'three'),
       block('image', '<img src="late.png" />'),
     );
-    expect(findCoverImage(main)).toBeUndefined();
+    expect(findCover(main)).toBeUndefined();
   });
 
   test('scrolls the top of the image under the bar of buttons', () => {

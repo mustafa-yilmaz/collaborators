@@ -6,6 +6,8 @@ import { createBlockSpec } from '@blocknote/core';
 const logosPropSchema = {
   // the logos, as JSON: [{ src, name, href, about? }]
   logos: { default: '[]' as string },
+  // a title shown above the logos
+  caption: { default: '' as string },
   // scroll, rotate, coverflow or static; no list of values, as blocks saved
   // with the two rows (removed) keep that value
   display: { default: 'scroll' as string },
@@ -58,9 +60,18 @@ export const logosOf = (raw: string) => {
 
 // Outside the app (HTML and Markdown exports, the text of the page) logos
 // are their names, each linking to its site when it has one.
-const buildLogosDom = (block: { props: { logos: string } }) => {
+const buildLogosDom = (block: {
+  props: { logos: string; caption?: string };
+}) => {
   const wrapper = document.createElement('p');
   wrapper.setAttribute('data-content-type', 'logos');
+  const caption = (block.props.caption ?? '').trim();
+  if (caption) {
+    const strong = document.createElement('strong');
+    strong.textContent = caption;
+    wrapper.appendChild(strong);
+    wrapper.appendChild(document.createElement('br'));
+  }
   logosOf(block.props.logos).forEach((logo, index) => {
     if (index) {
       wrapper.appendChild(document.createTextNode(' · '));

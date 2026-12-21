@@ -64,6 +64,9 @@ export const SIZE_PX: Record<LogoSize, { phone: number; wide: number }> = {
 
 export const MAX_LOGOS = 60;
 
+/** Longest title of a logos block */
+export const MAX_CAPTION = 160;
+
 const text = (value: unknown, max: number) =>
   typeof value === 'string' ? value.trim().slice(0, max) : '';
 

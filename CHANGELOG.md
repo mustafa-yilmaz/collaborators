@@ -17,6 +17,7 @@ and this project adheres to
 - ✨(frontend) logos: a badge on hover (logo, name, introduction, website)
 - ♻️(frontend) logos: no more two rows, static in even rows, one-logo gap
 - ✨(frontend) logos: the coverflow moves on its own, turning in Safari too
+- ✨(frontend) logos: an optional title shown above the logos
 - ✨(collaborators) each block shown to everyone, the public link or signed-in
 - ✨(frontend) edit the public link view or the signed-in view of a page apart
 - 💄(frontend) editing views in a tab bar under the Editing button, signed-in view first

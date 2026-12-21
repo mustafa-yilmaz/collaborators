@@ -50,3 +50,19 @@ def test_utils_yjs_to_text_ignores_broken_logos():
     """A logos block whose JSON is broken adds nothing."""
     assert yjs_to_text(make_update("not json")) == "Our partners"
     assert yjs_to_text(make_update('{"name": "x"}')) == "Our partners"
+
+
+def test_utils_yjs_to_text_includes_logos_title():
+    """The title shown above the logos is searchable too."""
+    doc = pycrdt.Doc()
+    fragment = doc.get("document-store", type=pycrdt.XmlFragment)
+    logos = json.dumps([{"src": "https://cdn.example.org/a.svg", "name": "Acme"}])
+    fragment.children.append(
+        pycrdt.XmlElement(
+            "blockContainer",
+            {"id": "b1"},
+            [pycrdt.XmlElement("logos", {"logos": logos, "caption": " Our partners "})],
+        )
+    )
+
+    assert yjs_to_text(doc.get_update()) == "Our partners Acme"

@@ -17,6 +17,7 @@ import {
   LogoSize,
   LogoSpeed,
   MAX_ABOUT,
+  MAX_CAPTION,
   MAX_LOGOS,
   moveLogo,
   nameFromFile,
@@ -27,6 +28,7 @@ const ACCEPT = 'image/png,image/jpeg,image/svg+xml,image/webp,image/gif';
 
 export interface LogosSettings {
   logos: Logo[];
+  caption: string;
   display: LogoDisplay;
   speed: LogoSpeed;
   size: LogoSize;
@@ -88,6 +90,7 @@ const Choice = <T extends string>({
 /** Where the editors of a page choose and arrange the logos of a block. */
 export const LogosEditor = ({
   logos,
+  caption,
   display,
   speed,
   size,
@@ -181,6 +184,22 @@ export const LogosEditor = ({
 
   return (
     <Box $css={panelCss} data-testid="logos-editor">
+      <Input
+        // a title changed elsewhere (undo, a collaborator) is shown
+        key={caption}
+        fullWidth
+        maxLength={MAX_CAPTION}
+        label={t('Title (optional, shown above the logos)', {
+          description: 'Title of a logos block',
+        })}
+        defaultValue={caption}
+        onBlur={(event) => {
+          const value = event.target.value.trim();
+          if (value !== caption) {
+            onChange({ caption: value });
+          }
+        }}
+      />
       <Box $direction="row" $gap="md" $wrap="wrap" $align="flex-end">
         <Choice<LogoDisplay>
           label={t('Display', {

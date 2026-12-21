@@ -201,10 +201,18 @@ const Page: NextPageWithLayout = () => {
 
               {!authenticated ? (
                 <Box $gap="xs" $width="100%">
-                  <Text $size="sm" $textAlign="center">
+                  <Text $size="sm" $weight="600" $textAlign="center">
+                    {t('Sign up or sign in to see what this page holds.', {
+                      description: 'Join screen, signed out',
+                    })}
+                  </Text>
+                  <Text $size="sm" $variation="secondary" $textAlign="center">
                     {t(
-                      'Sign up or sign in: the page’s managers are then asked to let you join it, and you are told by email once they accept.',
-                      { description: 'Join screen, signed out' },
+                      'When you sign up, the page’s managers are asked to let you join it, and you get an email once they accept your request.',
+                      {
+                        description:
+                          'Join screen, signed out, how joining works',
+                      },
                     )}
                   </Text>
                   {providers.map((provider) => (

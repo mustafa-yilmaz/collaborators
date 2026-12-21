@@ -12,6 +12,7 @@ and this project adheres to
 - ✨(frontend) a logos block: logos scrolling slowly, or standing in rows
 - ✨(frontend) logos also in two opposite rows, or rotating in place
 - ✨(frontend) logos also as a coverflow one swipes through
+- 🐛(frontend) logos: grey turned off again, room in cards, a gap between rounds
 - ✨(collaborators) each block shown to everyone, the public link or signed-in
 - ✨(frontend) preview a page as its public link and signed-in readers see it
 - 🔒️(backend) readers not signed in get a copy without signed-in-only blocks

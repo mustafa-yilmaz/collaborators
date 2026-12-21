@@ -1,4 +1,4 @@
-import { Button, Checkbox, Input } from '@gouvfr-lasuite/ui-components';
+import { Button, Input } from '@gouvfr-lasuite/ui-components';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { css } from 'styled-components';
@@ -249,12 +249,24 @@ export const LogosEditor = ({
                   : t('Large', { description: 'Size of logos' }),
           }))}
         />
-        <Checkbox
-          label={t('Grey until pointed at', {
-            description: 'Logos shown in grey, in colour under the pointer',
-          })}
-          checked={grayscale}
-          onChange={(event) => onChange({ grayscale: event.target.checked })}
+        {/* buttons like the other settings: the checkbox could be turned on
+            but not off, its tick catching the click */}
+        <Choice<'colour' | 'grey'>
+          label={t('Colours', { description: 'How the logos are coloured' })}
+          value={grayscale ? 'grey' : 'colour'}
+          onChange={(value) => onChange({ grayscale: value === 'grey' })}
+          options={[
+            {
+              value: 'colour',
+              label: t('In colour', { description: 'Logos in their colours' }),
+            },
+            {
+              value: 'grey',
+              label: t('Grey until pointed at', {
+                description: 'Logos shown in grey, in colour under the pointer',
+              }),
+            },
+          ]}
         />
       </Box>
 

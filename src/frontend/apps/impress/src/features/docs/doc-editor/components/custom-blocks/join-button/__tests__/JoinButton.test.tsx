@@ -104,44 +104,36 @@ describe('the join button block', () => {
   });
 
   test('while its place is below the screen, it is also pinned', async () => {
-    let report: (entries: unknown[]) => void = () => {};
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(callback: (entries: unknown[]) => void) {
-          report = callback;
-        }
-        observe() {}
-        disconnect() {}
-      },
-    );
+    let top = 1200;
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(() => ({ top }) as DOMRect);
+    vi.stubGlobal('requestAnimationFrame', (callback: () => void) => {
+      callback();
+      return 0; // already run
+    });
     fetchMock.get(`${API}/users/me/`, 401);
     setDoc(LinkReach.PUBLIC);
 
     view();
-    await screen.findByTestId('join-button');
 
-    act(() =>
-      report([
-        {
-          isIntersecting: false,
-          boundingClientRect: { top: 1200 },
-          rootBounds: { bottom: 800 },
-        },
-      ]),
-    );
+    expect(await screen.findByTestId('join-button-pinned')).toBeInTheDocument();
+
+    // jumping straight past it (End key) unpins it
+    top = -400;
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    expect(screen.queryByTestId('join-button-pinned')).not.toBeInTheDocument();
+
+    // and back to the top pins it again
+    top = 1200;
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
     expect(screen.getByTestId('join-button-pinned')).toBeInTheDocument();
 
-    act(() =>
-      report([
-        {
-          isIntersecting: true,
-          boundingClientRect: { top: 600 },
-          rootBounds: { bottom: 800 },
-        },
-      ]),
-    );
-    expect(screen.queryByTestId('join-button-pinned')).not.toBeInTheDocument();
+    rect.mockRestore();
     vi.unstubAllGlobals();
   });
 

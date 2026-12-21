@@ -47,17 +47,32 @@ const JoinButtonReader = ({
 
   useEffect(() => {
     const place = placeRef.current;
-    if (!place || typeof IntersectionObserver === 'undefined') {
+    if (!place) {
       return;
     }
-    const observer = new IntersectionObserver(([entry]) => {
-      setBelow(
-        !entry.isIntersecting &&
-          entry.boundingClientRect.top > (entry.rootBounds?.bottom ?? 0),
-      );
+    // on every scroll (of the page or of a panel holding it) and resize: an
+    // observer of intersections misses a jump over the button (End key)
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setBelow(place.getBoundingClientRect().top > window.innerHeight);
+    };
+    const schedule = () => {
+      if (!frame) {
+        frame = requestAnimationFrame(update);
+      }
+    };
+    update();
+    window.addEventListener('scroll', schedule, {
+      capture: true,
+      passive: true,
     });
-    observer.observe(place);
-    return () => observer.disconnect();
+    window.addEventListener('resize', schedule, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule, { capture: true });
+      window.removeEventListener('resize', schedule);
+    };
   }, []);
 
   const link = (

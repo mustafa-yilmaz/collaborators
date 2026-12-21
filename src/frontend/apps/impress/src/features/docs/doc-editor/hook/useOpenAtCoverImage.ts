@@ -27,28 +27,41 @@ const isEmptyParagraph = (block: Element) => {
   );
 };
 
-/** The image among the page's first blocks, if any. */
-export const findCoverImage = (root: ParentNode) => {
+/** The blocks that can open a public page: what their cover is. */
+const COVERS: Record<string, (content: Element) => HTMLElement | null> = {
+  image: (content) => content.querySelector('img'),
+  // the slides, whose height their ratio sets
+  presentation: (content) =>
+    content.querySelector<HTMLElement>('[data-testid="presentation-block"]'),
+};
+
+/** The cover (image or presentation) among the page's first blocks, if any. */
+export const findCover = (root: ParentNode) => {
   const blocks = Array.from(
     root.querySelectorAll('.bn-editor > .bn-block-group > .bn-block-outer'),
   ).filter((block) => !isEmptyParagraph(block));
   for (const block of blocks.slice(0, COVER_WITHIN_BLOCKS)) {
     const content = contentOf(block);
-    const image =
-      content?.getAttribute('data-content-type') === 'image'
-        ? content.querySelector('img')
-        : null;
-    if (image) {
-      return image;
+    const cover = COVERS[content?.getAttribute('data-content-type') ?? '']?.(
+      content as Element,
+    );
+    if (cover) {
+      return cover;
     }
   }
   return undefined;
 };
 
+/** Whether the cover has its height: an image once loaded. */
+const isLaidOut = (cover: HTMLElement) =>
+  cover instanceof HTMLImageElement
+    ? cover.complete && cover.naturalHeight > 0
+    : cover.getBoundingClientRect().height > 0;
+
 /**
- * Collaborators: a page read through its public link opens at its cover
- * image (an image among its first blocks), the page's header scrolled past:
- * the top of the image sits under the bar of buttons. Not when the address
+ * Collaborators: a page read through its public link opens at its cover (an
+ * image or a presentation among its first blocks), the page's header
+ * scrolled past: the top of the cover sits under the bar of buttons. Not when the address
  * points elsewhere in the page (#…), nor once the reader has moved.
  */
 export const useOpenAtCoverImage = (docId: string, active: boolean) => {
@@ -59,24 +72,21 @@ export const useOpenAtCoverImage = (docId: string, active: boolean) => {
     }
 
     let finished = false;
-    let image: HTMLImageElement | undefined;
+    let cover: HTMLElement | undefined;
     const finish = () => {
       finished = true;
       observer.disconnect();
       clearTimeout(timeout);
       clearTimeout(settle);
-      image?.removeEventListener('load', align);
+      cover?.removeEventListener('load', align);
       moves.forEach((event) => main.removeEventListener(event, finish));
       window.removeEventListener('keydown', finish);
     };
 
     let settled = false;
     const align = () => {
-      if (finished || !image) {
-        return;
-      }
-      if (!settled) {
-        // aligned once the page has settled
+      // once the page has settled, and the cover has its height
+      if (finished || !settled || !cover || !isLaidOut(cover)) {
         return;
       }
       const bar = main.querySelector('.--docs--floating-bar');
@@ -84,7 +94,7 @@ export const useOpenAtCoverImage = (docId: string, active: boolean) => {
       main.scrollTo({
         top:
           main.scrollTop +
-          image.getBoundingClientRect().top -
+          cover.getBoundingClientRect().top -
           main.getBoundingClientRect().top -
           barHeight,
       });
@@ -92,18 +102,17 @@ export const useOpenAtCoverImage = (docId: string, active: boolean) => {
     };
 
     const look = () => {
-      if (finished || image) {
+      if (finished) {
         return;
       }
-      image = findCoverImage(main);
-      if (!image) {
-        return;
+      if (!cover) {
+        cover = findCover(main);
+        if (cover instanceof HTMLImageElement) {
+          cover.addEventListener('load', align, { once: true });
+        }
       }
-      if (image.complete && image.naturalHeight > 0) {
-        align();
-      } else {
-        image.addEventListener('load', align, { once: true });
-      }
+      // a presentation gets its height as it renders: looked at again then
+      align();
     };
 
     // the reader moving first wins (keys pressed anywhere: the focus may
@@ -115,9 +124,7 @@ export const useOpenAtCoverImage = (docId: string, active: boolean) => {
     window.addEventListener('keydown', finish);
     const settle = setTimeout(() => {
       settled = true;
-      if (image?.complete && image.naturalHeight > 0) {
-        align();
-      }
+      align();
     }, AFTER_RESET_MS);
     const observer = new MutationObserver(look);
     observer.observe(main, { childList: true, subtree: true });

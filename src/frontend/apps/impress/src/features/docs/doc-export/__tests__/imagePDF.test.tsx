@@ -37,6 +37,7 @@ function makeBlock(
       name: '',
       showPreview: true,
       previewWidth: 0,
+      link: '' as const,
       caption: '',
       backgroundColor: 'default' as const,
       textColor: 'default' as const,

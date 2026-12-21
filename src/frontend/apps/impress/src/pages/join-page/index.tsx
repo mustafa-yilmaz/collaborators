@@ -76,6 +76,18 @@ const Page: NextPageWithLayout = () => {
     }
   }, [authenticated, info, pageId, askToJoin]);
 
+  const status = askToJoin.data?.status ?? info?.status ?? null;
+
+  // Already a member, signed in: straight to the page, nothing to ask
+  useEffect(() => {
+    if (!authenticated || !info || status !== 'member') {
+      return;
+    }
+    safeSessionStorage.removeItem(ASK_AFTER_SIGN_IN);
+    clearJoinPageCookie();
+    void router.replace(`/${info.kind}/${info.id}/`);
+  }, [authenticated, info, status, router]);
+
   const signInWith = (provider?: string) => {
     safeSessionStorage.setItem(ASK_AFTER_SIGN_IN, pageId);
     setJoinPageCookie(pageId);
@@ -83,7 +95,6 @@ const Page: NextPageWithLayout = () => {
     gotoProviderLogin(provider);
   };
 
-  const status = askToJoin.data?.status ?? info?.status ?? null;
   const pageTitle =
     info?.title ||
     t('Untitled page', { description: 'Name of a page without title' });

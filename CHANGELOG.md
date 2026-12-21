@@ -6,7 +6,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+- ✨(frontend) image blocks can link to the page’s sign-up / sign-in screen or an address
+- ✨(frontend) the sign-up / sign-in screen sends members straight to the page
+
 - 💄(frontend) contact cards: Linktree before LinkedIn, organisation never bold
+- 💄(frontend) contact cards: each line on one row, tighter cards on phones
 
 ### Added
 

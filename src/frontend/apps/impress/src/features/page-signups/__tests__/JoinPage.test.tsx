@@ -9,12 +9,14 @@ import { AppWrapper } from '@/tests/utils';
 
 const API = 'http://test.jest/api/v1.0';
 
+const replace = vi.hoisted(() => vi.fn());
+
 vi.mock('next/router', async () => ({
   ...(await vi.importActual('next/router')),
   useRouter: () => ({
     pathname: '/join-page',
     query: { page: 'p-1' },
-    replace: vi.fn(),
+    replace,
   }),
 }));
 
@@ -69,6 +71,20 @@ describe('Join page screen', () => {
       await screen.findByTestId('public-join-pending'),
     ).toBeInTheDocument();
     expect(screen.queryByTestId('join-page-google')).not.toBeInTheDocument();
+  });
+
+  test('signed in and already a member: straight to the page', async () => {
+    fetchMock.get(`${API}/users/me/`, {
+      id: 'u-1',
+      email: 'me@example.com',
+      full_name: 'Me',
+      registration_status: 'approved',
+    });
+    fetchMock.get(`${API}/documents/p-1/public-join/`, page('member'));
+
+    render(<JoinPage />, { wrapper: AppWrapper });
+
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/page/p-1/'));
   });
 
   test('a page that is not public can not be joined', async () => {

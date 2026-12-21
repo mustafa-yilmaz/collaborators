@@ -158,6 +158,12 @@ export const DocsEditorStyle = createGlobalStyle`
       pointer-events: none;
     }
 
+    /* Collaborators: a linked image is clicked to follow its link, out of
+       editing */
+    .bn-editor[contenteditable='false'] a.bn-image-link img.bn-visual-media {
+      cursor: pointer;
+    }
+
     /**
     * Collaboration cursor styles
     */

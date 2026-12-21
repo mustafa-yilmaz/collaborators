@@ -108,6 +108,17 @@ describe('the join button block', () => {
     const rect = vi
       .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
       .mockImplementation(() => ({ top }) as DOMRect);
+    let resized = () => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
     vi.stubGlobal('requestAnimationFrame', (callback: () => void) => {
       callback();
       return 0; // already run
@@ -131,6 +142,16 @@ describe('the join button block', () => {
     act(() => {
       window.dispatchEvent(new Event('scroll'));
     });
+    expect(screen.getByTestId('join-button-pinned')).toBeInTheDocument();
+
+    // and what comes before it growing (an image loading) does too
+    top = 300;
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    expect(screen.queryByTestId('join-button-pinned')).not.toBeInTheDocument();
+    top = 1200;
+    act(() => resized());
     expect(screen.getByTestId('join-button-pinned')).toBeInTheDocument();
 
     rect.mockRestore();

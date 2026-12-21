@@ -50,8 +50,8 @@ const JoinButtonReader = ({
     if (!place) {
       return;
     }
-    // on every scroll (of the page or of a panel holding it) and resize: an
-    // observer of intersections misses a jump over the button (End key)
+    // measured on every scroll (of the page or of a panel holding it) and
+    // resize: an observer of intersections misses a jump over the button
     let frame = 0;
     const update = () => {
       frame = 0;
@@ -68,7 +68,15 @@ const JoinButtonReader = ({
       passive: true,
     });
     window.addEventListener('resize', schedule, { passive: true });
+    // and when what comes before it grows (an image loading, new content)
+    const layout =
+      typeof ResizeObserver === 'undefined'
+        ? undefined
+        : new ResizeObserver(schedule);
+    layout?.observe(place.closest('.bn-editor') ?? document.body);
+    layout?.observe(document.body);
     return () => {
+      layout?.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', schedule, { capture: true });
       window.removeEventListener('resize', schedule);

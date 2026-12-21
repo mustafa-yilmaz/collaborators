@@ -208,7 +208,7 @@ const Page: NextPageWithLayout = () => {
                   </Text>
                   <Text $size="sm" $variation="secondary" $textAlign="center">
                     {t(
-                      'When you sign up, the page’s managers are asked to let you join it, and you get an email once they accept your request.',
+                      'When you sign up, the page’s managers are asked to let you join, and you’ll be informed by email once your request is accepted.',
                       {
                         description:
                           'Join screen, signed out, how joining works',

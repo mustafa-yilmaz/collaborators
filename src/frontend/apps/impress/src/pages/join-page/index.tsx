@@ -202,7 +202,7 @@ const Page: NextPageWithLayout = () => {
               {!authenticated ? (
                 <Box $gap="xs" $width="100%">
                   <Text $size="sm" $weight="600" $textAlign="center">
-                    {t('Sign up or sign in to see what this page holds.', {
+                    {t('Sign up or sign in to access this page’s content.', {
                       description: 'Join screen, signed out',
                     })}
                   </Text>

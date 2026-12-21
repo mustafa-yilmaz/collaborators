@@ -6,6 +6,11 @@ import { MAIN_LAYOUT_ID } from '@/layouts/conf';
 const COVER_WITHIN_BLOCKS = 3;
 /** How long to wait for the page's content and its image to arrive. */
 const WAIT_MS = 10000;
+/**
+ * Not before the page's own return to its top, on opening (150 ms after, see
+ * pages/page/[id]), which would undo it.
+ */
+const AFTER_RESET_MS = 200;
 
 const isEmptyParagraph = (block: Element) => {
   const content = block.querySelector(':scope > .bn-block > .bn-block-content');
@@ -50,12 +55,19 @@ export const useOpenAtCoverImage = (docId: string, active: boolean) => {
       finished = true;
       observer.disconnect();
       clearTimeout(timeout);
+      clearTimeout(settle);
       image?.removeEventListener('load', align);
       moves.forEach((event) => main.removeEventListener(event, finish));
+      window.removeEventListener('keydown', finish);
     };
 
+    let settled = false;
     const align = () => {
       if (finished || !image) {
+        return;
+      }
+      if (!settled) {
+        // aligned once the page has settled
         return;
       }
       const bar = main.querySelector('.--docs--floating-bar');
@@ -85,11 +97,19 @@ export const useOpenAtCoverImage = (docId: string, active: boolean) => {
       }
     };
 
-    // the reader moving first wins
-    const moves = ['wheel', 'touchmove', 'keydown', 'mousedown'] as const;
+    // the reader moving first wins (keys pressed anywhere: the focus may
+    // not be in the page yet)
+    const moves = ['wheel', 'touchmove', 'mousedown'] as const;
     moves.forEach((event) =>
       main.addEventListener(event, finish, { passive: true }),
     );
+    window.addEventListener('keydown', finish);
+    const settle = setTimeout(() => {
+      settled = true;
+      if (image?.complete && image.naturalHeight > 0) {
+        align();
+      }
+    }, AFTER_RESET_MS);
     const observer = new MutationObserver(look);
     observer.observe(main, { childList: true, subtree: true });
     const timeout = setTimeout(finish, WAIT_MS);

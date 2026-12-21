@@ -70,9 +70,31 @@ describe('the public link opening at the cover image', () => {
     const scrollTo = vi.fn();
     main.scrollTo = scrollTo;
 
+    vi.useFakeTimers();
     renderHook(() => useOpenAtCoverImage('p-1', true));
 
+    // not before the page's own return to its top
+    expect(scrollTo).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(200);
     expect(scrollTo).toHaveBeenCalledWith({ top: 192 });
+    vi.useRealTimers();
+  });
+
+  test('a key pressed anywhere first keeps the page where it is', () => {
+    const main = page(block('image', '<img src="cover.png" />'));
+    loadedImage(main);
+    const scrollTo = vi.fn();
+    main.scrollTo = scrollTo;
+
+    vi.useFakeTimers();
+    renderHook(() => useOpenAtCoverImage('p-1', true));
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+    );
+    vi.advanceTimersByTime(200);
+
+    expect(scrollTo).not.toHaveBeenCalled();
+    vi.useRealTimers();
   });
 
   test('stays put for signed-in readers and links to a place (#)', () => {

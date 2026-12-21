@@ -517,7 +517,9 @@ const Coverflow = ({
   const cardHeight = `clamp(${phone * 2}px, ${((wide * 2) / 8).toFixed(1)}vw, ${wide * 2}px)`;
   const strip = useRef<HTMLUListElement>(null);
   // a pointer or the keyboard on the strip stops it; a swipe, for a while
-  const [held, setHeld] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const held = hovered || focused;
   const touched = useRef(0);
 
   /** Where the strip is scrolled to for a card to be in the middle. */
@@ -584,6 +586,12 @@ const Coverflow = ({
       cancelAnimationFrame(frame);
       ul.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
+      // flat again, should less motion be asked meanwhile
+      (Array.from(ul.children) as HTMLElement[]).forEach((card) => {
+        card.style.transform = '';
+        card.style.opacity = '';
+        card.style.zIndex = '';
+      });
     };
   }, [reducedMotion, logos.length]);
 
@@ -596,10 +604,15 @@ const Coverflow = ({
       as="ul"
       ref={strip}
       tabIndex={0}
-      onMouseEnter={() => setHeld(true)}
-      onMouseLeave={() => setHeld(false)}
-      onFocus={() => setHeld(true)}
-      onBlur={() => setHeld(false)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={(event: React.FocusEvent<HTMLElement>) => {
+        // moving between the logos of the strip keeps it held
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setFocused(false);
+        }
+      }}
       onPointerDown={touch}
       onWheel={touch}
       onKeyDown={touch}

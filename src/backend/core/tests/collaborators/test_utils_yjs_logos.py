@@ -53,16 +53,35 @@ def test_utils_yjs_to_text_ignores_broken_logos():
 
 
 def test_utils_yjs_to_text_includes_logos_title():
-    """The title shown above the logos is searchable too."""
+    """The title shown above the logos is searchable too, and a quote or an
+    ampersand in it (written out unescaped) loses nothing that follows."""
     doc = pycrdt.Doc()
     fragment = doc.get("document-store", type=pycrdt.XmlFragment)
     logos = json.dumps([{"src": "https://cdn.example.org/a.svg", "name": "Acme"}])
+    caption = ' Our "trusted" & partners '
     fragment.children.append(
         pycrdt.XmlElement(
-            "blockContainer",
-            {"id": "b1"},
-            [pycrdt.XmlElement("logos", {"logos": logos, "caption": " Our partners "})],
+            "blockGroup",
+            {},
+            [
+                pycrdt.XmlElement(
+                    "blockContainer",
+                    {"id": "b1"},
+                    [pycrdt.XmlElement("logos", {"logos": logos, "caption": caption})],
+                ),
+                pycrdt.XmlElement(
+                    "blockContainer",
+                    {"id": "b2"},
+                    [
+                        pycrdt.XmlElement(
+                            "paragraph", {}, [pycrdt.XmlText("After the logos")]
+                        )
+                    ],
+                ),
+            ],
         )
     )
 
-    assert yjs_to_text(doc.get_update()) == "Our partners Acme"
+    text = yjs_to_text(doc.get_update())
+
+    assert text == 'After the logos Our "trusted" & partners Acme'

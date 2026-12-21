@@ -12,6 +12,7 @@ import { useAuth } from '@/features/auth';
 import { useDocStore } from '@/features/docs/doc-management/stores/useDocStore';
 import { joinPageUrl } from '@/features/page-signups/api';
 import { appUrl } from '@/features/publishing/utils';
+import { useResponsiveStore } from '@/stores';
 
 import { DocsBlockNoteEditor } from '../../../types';
 import { usePreviewAudience } from '../../BlockVisibility/useVisibleContentStore';
@@ -52,21 +53,32 @@ export const JoinButtonView = ({
   const { authenticated } = useAuth();
   const { data: config } = useConfig();
   const doc = useDocStore((state) => state.currentDoc);
+  const { isSmallMobile } = useResponsiveStore();
   const previewedAsPublic = usePreviewAudience(doc?.id) === 'public';
 
   const defaultLabel = t('Sign up or sign in to join', {
     description:
       'Default text of the join button block, on a page’s public link',
   });
-  const text = label.trim() || defaultLabel;
+  // the default text is shortened on phones, as the fixed button was
+  const text =
+    label.trim() ||
+    (isSmallMobile && !editable
+      ? t('Join', {
+          description:
+            'Short label of the button joining a public page, on phones',
+        })
+      : defaultLabel);
   const isPublic = doc?.computed_link_reach === LinkReach.PUBLIC;
-  const shown = previewedAsPublic || (!authenticated && isPublic);
+  const shown =
+    !doc?.deleted_at && (previewedAsPublic || (!authenticated && isPublic));
 
   const button = (
     <Button
       size="medium"
       color="brand"
       icon={<Icon iconName="person_add" $size="18px" $color="inherit" />}
+      aria-label={label.trim() || defaultLabel}
       disabled={editable}
       data-testid="join-button"
     >

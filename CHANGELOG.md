@@ -10,6 +10,8 @@ and this project adheres to
 
 - ✨(collaborators) a short address of its choosing for a page: /page/<name>/
 - 🐛(collaborators) public pages keep their place when read again, and bold stays on the marked characters
+- ✨(frontend) contact cards block: business cards of the people to contact
+- 🐛(frontend) links in table cells in the link colour
 - ✨(frontend) web and e-mail addresses in table cells open as links
 - ✨(frontend) the join page shows the page's top image, or a picture set on the Join button
 - ✨(frontend) the table menu can hide the borders

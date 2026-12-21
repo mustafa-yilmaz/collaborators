@@ -76,6 +76,7 @@ import { useNewBlocksInEditingView } from './BlockVisibility/EditingView';
 import { DocsSideMenu } from './DocsSideMenu/DocsSideMenu';
 import {
   CalloutBlock,
+  ContactCardsBlock,
   JoinButtonBlock,
   LogosBlock,
   PdfBlock,
@@ -119,6 +120,7 @@ const baseBlockNoteSchema = withPageBreak(
       mathBlock: createReactMathBlockSpec(),
       logos: LogosBlock(),
       joinButton: JoinButtonBlock(),
+      contactCards: ContactCardsBlock(),
       pdf: PdfBlock(),
       presentation: PresentationBlock(),
       uploadLoader: UploadLoaderBlock(),

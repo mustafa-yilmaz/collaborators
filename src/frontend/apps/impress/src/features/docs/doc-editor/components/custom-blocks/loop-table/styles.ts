@@ -394,7 +394,8 @@ export const LoopTableStyle = createGlobalStyle`
   .loop-table__rich-input p {
     margin: 0;
   }
-  .loop-table__link {
+  /* above the editor's grey links (.bn-root a) */
+  .loop-table a.loop-table__link {
     color: var(--c--globals--colors--brand-600, #3e5de7);
     text-decoration: underline;
   }

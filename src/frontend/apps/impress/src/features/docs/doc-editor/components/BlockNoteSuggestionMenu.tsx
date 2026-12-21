@@ -23,6 +23,7 @@ import { arrangeSlashMenu } from '../utils';
 import BlockNoteAI from './AI';
 import {
   getCalloutReactSlashMenuItems,
+  getContactCardsReactSlashMenuItems,
   getJoinButtonReactSlashMenuItems,
   getLogosReactSlashMenuItems,
   getPdfReactSlashMenuItems,
@@ -76,6 +77,7 @@ export const BlockNoteSuggestionMenu = ({
       getLogosReactSlashMenuItems(editor, t, fileBlocksName),
       getCalloutReactSlashMenuItems(editor, t, basicBlocksName),
       getJoinButtonReactSlashMenuItems(editor, t, basicBlocksName),
+      getContactCardsReactSlashMenuItems(editor, t, basicBlocksName),
       getLoopTableReactSlashMenuItems(editor, t, basicBlocksName),
       getMathSlashMenuItems(editor),
       getDiagramSlashMenuItems(editor),

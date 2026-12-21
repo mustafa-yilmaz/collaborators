@@ -26,7 +26,13 @@ import {
   setCellValue,
   toggleVote,
 } from './model';
-import { RichRun, formatTokenDate, runStyle, safeLink } from './richText';
+import {
+  RichRun,
+  autoLinks,
+  formatTokenDate,
+  runStyle,
+  safeLink,
+} from './richText';
 import { LABEL_COLORS } from './styles';
 
 export type Direction = 'up' | 'down' | 'left' | 'right' | 'next' | 'prev';
@@ -332,10 +338,30 @@ const RichContent = ({ runs }: { runs: RichRun[] }) => {
   return (
     <>
       {runs.map((run, runIndex) => {
+        const linked = !!run.marks?.link;
         const parts = splitMentions(run.text).map((part, index) => {
           const key = `${runIndex}-${index}`;
           if (typeof part === 'string') {
-            return part;
+            if (linked) {
+              return part;
+            }
+            // addresses typed as text open too
+            return autoLinks(part).map((piece, pieceIndex) =>
+              piece.href ? (
+                <a
+                  key={`${key}-${pieceIndex}`}
+                  href={piece.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="loop-table__link"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  {piece.text}
+                </a>
+              ) : (
+                piece.text
+              ),
+            );
           }
           switch (part.kind) {
             case 'page':

@@ -19,6 +19,7 @@ import { useAnalytics } from '@/libs';
 import { useResponsiveStore } from '@/stores';
 
 import { useCollaboration } from '../hook/useCollaboration';
+import { useOpenAtCoverImage } from '../hook/useOpenAtCoverImage';
 
 import { BlockNoteEditor, BlockNoteReader } from './BlockNoteEditor';
 import {
@@ -111,6 +112,12 @@ export const DocEditor = ({ doc }: DocEditorProps) => {
   useEffect(() => {
     setIsSkeletonVisible(false);
   }, [setIsSkeletonVisible, doc.id]);
+
+  // Collaborators: the public link opens at the page's cover image
+  useOpenAtCoverImage(
+    doc.id,
+    readOnly && !authenticated && isPublicDoc && !isDeletedDoc,
+  );
 
   /**
    * Track doc view event only once per doc change

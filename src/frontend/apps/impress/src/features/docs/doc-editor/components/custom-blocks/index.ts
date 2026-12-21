@@ -5,3 +5,4 @@ export * from './presentation/PresentationBlock';
 export * from './logos/LogosBlock';
 export * from './join-button/JoinButtonBlock';
 export * from './contact-cards/ContactCardsBlock';
+export * from './image-link';

@@ -17,7 +17,10 @@ import { CommentToolbarButton } from '@/docs/doc-comments/components/CommentTool
 
 import BlockNoteAI from '../AI/';
 import { AIGroupButton } from '../AI/AIButtonMIT';
-import { getCalloutFormattingToolbarItems } from '../custom-blocks';
+import {
+  ImageLinkButton,
+  getCalloutFormattingToolbarItems,
+} from '../custom-blocks';
 
 import { FileDownloadButton } from './FileDownloadButton';
 import { MarkdownButton } from './MarkdownButton';
@@ -87,6 +90,8 @@ export const BlockNoteToolbar = ({ aiAllowed }: { aiAllowed: boolean }) => {
     return (
       <FormattingToolbar>
         {toolbarItems}
+
+        <ImageLinkButton key="imageLinkButton" />
 
         <CommentToolbarButton />
 

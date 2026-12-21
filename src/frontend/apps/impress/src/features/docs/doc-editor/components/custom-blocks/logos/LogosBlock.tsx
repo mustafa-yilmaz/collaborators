@@ -25,6 +25,7 @@ import {
 
 interface LogosViewProps {
   logosJson: string;
+  caption: string;
   display: LogoDisplay;
   speed: LogoSpeed;
   size: LogoSize;
@@ -33,6 +34,7 @@ interface LogosViewProps {
   upload?: (file: File) => Promise<unknown>;
   onChange: (props: {
     logos?: string;
+    caption?: string;
     display?: LogoDisplay;
     speed?: LogoSpeed;
     size?: LogoSize;
@@ -42,6 +44,7 @@ interface LogosViewProps {
 
 const LogosView = ({
   logosJson,
+  caption,
   display,
   speed,
   size,
@@ -74,8 +77,26 @@ const LogosView = ({
         }
       `}
     >
+      {caption && (
+        <Box
+          role="heading"
+          aria-level={2}
+          data-testid="logos-caption"
+          $css={css`
+            margin: 0 0 clamp(10px, 1.6vw, 16px);
+            text-align: center;
+            font-size: clamp(1.25rem, 3vw, 1.5rem);
+            font-weight: 700;
+            line-height: 1.3;
+            overflow-wrap: anywhere;
+          `}
+        >
+          {caption}
+        </Box>
+      )}
       {logos.length > 0 ? (
         <LogosDisplay
+          label={caption || undefined}
           logos={logos}
           display={display}
           speed={speed}
@@ -100,6 +121,7 @@ const LogosView = ({
       {editable && editing && (
         <LogosEditor
           logos={logos}
+          caption={caption}
           display={display}
           speed={speed}
           size={size}
@@ -155,6 +177,8 @@ export const LogosBlock = createReactBlockSpec(
     propSchema: {
       // the logos, as JSON: [{ src, name, href, about? }]
       logos: { default: '[]' as const },
+      // a title shown above the logos
+      caption: { default: '' },
       // no list of values: a block saved with a display no longer offered
       // (the two rows) keeps its value, shown as scrolling (asDisplay)
       display: { default: 'scroll' },
@@ -173,6 +197,7 @@ export const LogosBlock = createReactBlockSpec(
       >
         <LogosView
           logosJson={block.props.logos}
+          caption={block.props.caption}
           display={asDisplay(block.props.display)}
           speed={block.props.speed}
           size={block.props.size}

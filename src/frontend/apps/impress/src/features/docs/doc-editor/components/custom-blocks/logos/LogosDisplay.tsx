@@ -202,6 +202,8 @@ const LogoItem = ({
 
 interface LogosDisplayProps {
   logos: Logo[];
+  /** The block's title, naming the group of logos */
+  label?: string;
   display: LogoDisplay;
   speed: LogoSpeed;
   size: LogoSize;
@@ -758,6 +760,7 @@ const StaticGrid = ({
 /** The logos: scrolling, rotating, swiped through or still. */
 export const LogosDisplay = ({
   logos,
+  label: title,
   display,
   speed,
   size,
@@ -767,7 +770,8 @@ export const LogosDisplay = ({
   const reducedMotion = useReducedMotion();
   const badge = useBadgeControls();
   const frozen = !!badge.shown;
-  const label = t('Logos', { description: 'Accessible name of a logos block' });
+  const label =
+    title || t('Logos', { description: 'Accessible name of a logos block' });
   const moving = display !== 'static' && !reducedMotion && logos.length > 0;
   const shared = { logos, size, grayscale };
 

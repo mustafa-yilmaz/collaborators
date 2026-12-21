@@ -140,8 +140,13 @@ def take_logos_text(fragment):
     names = []
     for element in list(_elements(fragment)):
         if element.tag == "logos":
+            caption = element.attributes.get("caption")
+            if isinstance(caption, str) and caption.strip():
+                names.append(caption.strip())
             names.extend(_logo_names(element.attributes.get("logos")))
             element.attributes["logos"] = ""
+            # written out unescaped as well: a quote would break the XML
+            element.attributes["caption"] = ""
     return " ".join(names)
 
 

@@ -7,13 +7,14 @@ import { parseLogos } from './model';
 
 interface LogosBlockLike {
   id: string;
-  props: { logos?: string };
+  props: { logos?: string; caption?: string };
 }
 
 export const logosAsParagraph = (block: LogosBlockLike) => {
   const logos = parseLogos(block.props.logos ?? '[]').filter(
     (logo) => logo.name,
   );
+  const caption = (block.props.caption ?? '').trim();
   const text = (value: string) => ({
     type: 'text' as const,
     text: value,
@@ -27,16 +28,25 @@ export const logosAsParagraph = (block: LogosBlockLike) => {
       backgroundColor: 'default',
       textAlignment: 'center',
     },
-    content: logos.flatMap((logo, index) => [
-      ...(index ? [text(' · ')] : []),
-      logo.href
-        ? {
-            type: 'link' as const,
-            href: logo.href,
-            content: [text(logo.name)],
-          }
-        : text(logo.name),
-    ]),
+    content: [
+      // the title first, in bold, then the names
+      ...(caption
+        ? [
+            { type: 'text' as const, text: caption, styles: { bold: true } },
+            ...(logos.length ? [text(' · ')] : []),
+          ]
+        : []),
+      ...logos.flatMap((logo, index) => [
+        ...(index ? [text(' · ')] : []),
+        logo.href
+          ? {
+              type: 'link' as const,
+              href: logo.href,
+              content: [text(logo.name)],
+            }
+          : text(logo.name),
+      ]),
+    ],
     children: [],
   };
 };

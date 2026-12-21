@@ -227,6 +227,7 @@ describe('the settings of the logos', () => {
     const onChange = vi.fn();
     render(
       <LogosEditor
+        caption=""
         logos={[GLOBEX]}
         display="scroll"
         speed="slow"
@@ -250,6 +251,7 @@ describe('the settings of the logos', () => {
   test('show a name changed elsewhere, and do not write it back', () => {
     const onChange = vi.fn();
     const props = {
+      caption: '',
       display: 'scroll' as const,
       speed: 'slow' as const,
       size: 'medium' as const,
@@ -277,6 +279,7 @@ describe('the settings of the logos', () => {
     );
     render(
       <LogosEditor
+        caption=""
         logos={[]}
         display="scroll"
         speed="slow"
@@ -322,14 +325,17 @@ describe('the settings of the logos', () => {
       onChange,
       onDone: () => {},
     };
-    const { rerender } = render(<LogosEditor {...props} grayscale={false} />, {
-      wrapper: AppWrapper,
-    });
+    const { rerender } = render(
+      <LogosEditor caption="" {...props} grayscale={false} />,
+      {
+        wrapper: AppWrapper,
+      },
+    );
     fireEvent.click(
       screen.getByRole('button', { name: 'Grey until pointed at' }),
     );
     expect(onChange).toHaveBeenLastCalledWith({ grayscale: true });
-    rerender(<LogosEditor {...props} grayscale />);
+    rerender(<LogosEditor caption="" {...props} grayscale />);
     expect(
       screen.getByRole('button', { name: 'Grey until pointed at' }),
     ).toHaveAttribute('aria-pressed', 'true');
@@ -341,6 +347,7 @@ describe('the settings of the logos', () => {
     const onChange = vi.fn();
     render(
       <LogosEditor
+        caption=""
         logos={[]}
         display="scroll"
         speed="slow"
@@ -393,5 +400,42 @@ describe('the badge of a logo', () => {
     await waitFor(() =>
       expect(screen.queryByTestId('logos-badge')).not.toBeInTheDocument(),
     );
+  });
+});
+
+describe('the title of a logos block', () => {
+  test('is saved on leaving its field, trimmed', () => {
+    const onChange = vi.fn();
+    render(
+      <LogosEditor
+        caption=""
+        logos={[ACME]}
+        display="scroll"
+        speed="slow"
+        size="medium"
+        grayscale={false}
+        onChange={onChange}
+        onDone={() => {}}
+      />,
+      { wrapper: AppWrapper },
+    );
+    const field = screen.getByLabelText(
+      'Title (optional, shown above the logos)',
+    );
+    fireEvent.change(field, { target: { value: '  Our partners ' } });
+    fireEvent.blur(field);
+    expect(onChange).toHaveBeenCalledWith({ caption: 'Our partners' });
+  });
+
+  test('comes first, in bold, in the exports', () => {
+    const paragraph = logosAsParagraph({
+      id: 'b1',
+      props: { logos: serializeLogos([GLOBEX]), caption: 'Our partners' },
+    });
+    expect(paragraph.content).toEqual([
+      { type: 'text', text: 'Our partners', styles: { bold: true } },
+      { type: 'text', text: ' · ', styles: {} },
+      { type: 'text', text: 'Globex', styles: {} },
+    ]);
   });
 });

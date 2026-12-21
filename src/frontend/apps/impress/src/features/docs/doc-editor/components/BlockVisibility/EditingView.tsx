@@ -1,10 +1,7 @@
 import { nodeToBlock } from '@blocknote/core';
-import { Button } from '@gouvfr-lasuite/ui-components';
 import { useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
 import * as Y from 'yjs';
 
-import { Box, Text } from '@/components';
 import { Doc, LinkReach, getDocLinkReach } from '@/docs/doc-management';
 
 import type { DocsBlockNoteEditor } from '../../types';
@@ -19,10 +16,10 @@ import {
 } from './newBlocks';
 import {
   useEditingAudience,
+  useEditingView,
   useEditingViewStore,
 } from './useVisibleContentStore';
 import {
-  Audience,
   getBlockVisibility,
   hiddenBlockIds,
   readVisibilities,
@@ -139,104 +136,37 @@ export const useNewBlocksInEditingView = (
   }, [audience, editor, ydoc]);
 };
 
-interface EditingViewSwitchProps {
+interface EditingViewDefaultProps {
   doc: Doc;
   ydoc: Y.Doc;
 }
 
 /**
- * Collaborators: above a page being edited, a choice of what to edit: all its
- * blocks, the public link view, or the signed-in view. Each view shows the
- * blocks for everyone and those for its audience only; what is added there
- * is for its audience only. Shown where it matters: on pages with a public
- * link, or with blocks already kept for one audience.
+ * Collaborators: while a page is edited, where the choice of an editing view
+ * matters (pages with a public link, or with blocks already kept for one
+ * audience), the signed-in view is edited unless another is chosen in the tab
+ * bar under the Editing button (EditingViewTabs). Each time editing starts,
+ * it is again the signed-in view.
  */
-export const EditingViewSwitch = ({ doc, ydoc }: EditingViewSwitchProps) => {
-  const { t } = useTranslation();
-  const audience = useEditingAudience(doc.id);
+export const EditingViewDefault = ({ doc, ydoc }: EditingViewDefaultProps) => {
+  const view = useEditingView(doc.id);
   const setEditingView = useEditingViewStore((state) => state.setEditingView);
   const visibilities = useBlockVisibilities(ydoc);
-  const isPublic = getDocLinkReach(doc) === LinkReach.PUBLIC;
-  // and while a view is edited, to leave it
-  const isShown =
-    isPublic || Object.keys(visibilities).length > 0 || !!audience;
+  const isOffered =
+    getDocLinkReach(doc) === LinkReach.PUBLIC ||
+    Object.keys(visibilities).length > 0;
 
-  // leaving the page leaves its view
+  useEffect(() => {
+    if (isOffered && !view) {
+      setEditingView(doc.id, 'signed-in');
+    }
+  }, [doc.id, isOffered, setEditingView, view]);
+
+  // reading the page again, or leaving it, leaves its view
   useEffect(
     () => () => setEditingView(doc.id, undefined),
     [doc.id, setEditingView],
   );
 
-  if (!isShown) {
-    return null;
-  }
-
-  const views: { audience?: Audience; label: string }[] = [
-    {
-      audience: undefined,
-      label: t('All blocks', {
-        description: 'Editing view showing every block of the page',
-      }),
-    },
-    {
-      audience: 'public',
-      label: t('Public link view', {
-        description:
-          'Editing view showing only what people opening the public link see',
-      }),
-    },
-    {
-      audience: 'signed-in',
-      label: t('Signed-in view', {
-        description: 'Editing view showing only what signed-in people see',
-      }),
-    },
-  ];
-
-  return (
-    <Box
-      $direction="row"
-      $align="center"
-      $wrap="wrap"
-      $gap="xs"
-      $margin={{ horizontal: 'base', bottom: 'sm' }}
-      className="--docs--editing-view-switch"
-    >
-      <Box
-        role="group"
-        aria-label={t('Editing view', {
-          description: 'Label of the choice of which view of a page to edit',
-        })}
-        $direction="row"
-        $gap="4px"
-      >
-        {views.map((view) => {
-          const isCurrent = view.audience === audience;
-          return (
-            <Button
-              key={view.audience ?? 'all'}
-              size="small"
-              variant={isCurrent ? 'primary' : 'tertiary'}
-              aria-pressed={isCurrent}
-              onClick={() => setEditingView(doc.id, view.audience)}
-            >
-              {view.label}
-            </Button>
-          );
-        })}
-      </Box>
-      {audience && (
-        <Text $size="xs" $variation="secondary">
-          {audience === 'public'
-            ? t('Blocks you add here are shown only through the public link.', {
-                description:
-                  'Note while editing the public link view of a page',
-              })
-            : t('Blocks you add here are shown only to signed-in people.', {
-                description: 'Note while editing the signed-in view of a page',
-              })}
-        </Text>
-      )}
-    </Box>
-  );
+  return null;
 };

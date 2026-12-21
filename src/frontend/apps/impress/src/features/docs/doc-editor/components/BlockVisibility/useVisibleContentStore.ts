@@ -44,23 +44,38 @@ export const usePreviewAudience = (docId?: string) =>
   );
 
 /**
- * Collaborators: the editing view of a page: all its blocks (the default), or
- * only what one audience sees, where the blocks added are for it alone.
+ * Collaborators: the editing view of a page, on pages where it matters: only
+ * what signed-in people see (the default, each time editing starts), only
+ * what the public link shows, or all its blocks. In the view of one
+ * audience, the blocks added are for it alone.
  */
+export type EditingView = Audience | 'all';
+
 interface EditingViewState {
   docId?: string;
-  audience?: Audience;
-  setEditingView: (docId: string, audience?: Audience) => void;
+  view?: EditingView;
+  // the tab bar choosing it, folded away
+  isCollapsed: boolean;
+  setEditingView: (docId: string, view?: EditingView) => void;
+  setCollapsed: (isCollapsed: boolean) => void;
 }
 
 export const useEditingViewStore = create<EditingViewState>((set) => ({
   docId: undefined,
-  audience: undefined,
-  setEditingView: (docId, audience) => set({ docId, audience }),
+  view: undefined,
+  isCollapsed: false,
+  setEditingView: (docId, view) => set({ docId, view }),
+  setCollapsed: (isCollapsed) => set({ isCollapsed }),
 }));
 
-/** The audience whose view of a page is being edited, if one is. */
-export const useEditingAudience = (docId?: string) =>
+/** The editing view of a page, if a choice of view is offered there. */
+export const useEditingView = (docId?: string) =>
   useEditingViewStore((state) =>
-    docId && state.docId === docId ? state.audience : undefined,
+    docId && state.docId === docId ? state.view : undefined,
   );
+
+/** The audience whose view of a page is being edited, if one is. */
+export const useEditingAudience = (docId?: string): Audience | undefined => {
+  const view = useEditingView(docId);
+  return view === 'all' ? undefined : view;
+};

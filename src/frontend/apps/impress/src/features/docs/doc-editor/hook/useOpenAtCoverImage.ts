@@ -12,8 +12,15 @@ const WAIT_MS = 10000;
  */
 const AFTER_RESET_MS = 200;
 
+/**
+ * A top-level block's own content (the first in it: its children come after),
+ * which a React block view wraps in a renderer of its own.
+ */
+const contentOf = (block: Element) =>
+  block.querySelector(':scope > .bn-block .bn-block-content');
+
 const isEmptyParagraph = (block: Element) => {
-  const content = block.querySelector(':scope > .bn-block > .bn-block-content');
+  const content = contentOf(block);
   return (
     content?.getAttribute('data-content-type') === 'paragraph' &&
     !content.textContent?.trim()
@@ -26,9 +33,11 @@ export const findCoverImage = (root: ParentNode) => {
     root.querySelectorAll('.bn-editor > .bn-block-group > .bn-block-outer'),
   ).filter((block) => !isEmptyParagraph(block));
   for (const block of blocks.slice(0, COVER_WITHIN_BLOCKS)) {
-    const image = block.querySelector<HTMLImageElement>(
-      ':scope > .bn-block > .bn-block-content[data-content-type="image"] img',
-    );
+    const content = contentOf(block);
+    const image =
+      content?.getAttribute('data-content-type') === 'image'
+        ? content.querySelector('img')
+        : null;
     if (image) {
       return image;
     }

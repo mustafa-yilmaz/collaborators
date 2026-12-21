@@ -8,8 +8,9 @@ import {
   useOpenAtCoverImage,
 } from '../hook/useOpenAtCoverImage';
 
-const block = (type: string, inner = '') =>
-  `<div class="bn-block-outer"><div class="bn-block"><div class="bn-block-content" data-content-type="${type}">${inner}</div></div></div>`;
+// as BlockNote renders them, React block views wrapping their content
+const block = (type: string, inner = '', wrapped = type === 'image') =>
+  `<div class="bn-block-outer"><div class="bn-block">${wrapped ? '<div class="react-renderer">' : ''}<div class="bn-block-content" data-content-type="${type}">${inner}</div>${wrapped ? '</div>' : ''}</div></div>`;
 
 const page = (...blocks: string[]) => {
   const main = document.createElement('main');

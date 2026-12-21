@@ -18,17 +18,13 @@ export interface Logo {
 
 export const MAX_ABOUT = 300;
 
-export const LOGO_DISPLAYS = [
-  'scroll',
-  'rotate',
-  'coverflow',
-  'static',
-] as const;
+export const LOGO_DISPLAYS = ['scroll', 'rotate', 'static'] as const;
 export type LogoDisplay = (typeof LOGO_DISPLAYS)[number];
 
 /**
- * The display of a block, scrolling for one no longer offered ("rows", the
- * two rows removed on 2026-12-21) or unknown.
+ * The display of a block, scrolling for one no longer offered (the two
+ * rows, "rows", and the coverflow, "coverflow", both removed on
+ * 2026-12-21) or unknown.
  */
 export const asDisplay = (value: unknown): LogoDisplay =>
   (LOGO_DISPLAYS as readonly unknown[]).includes(value)
@@ -217,40 +213,3 @@ export const staticColumns = (width: number, size: LogoSize, count: number) => {
   const rows = Math.ceil(count / Math.min(fit, count));
   return Math.ceil(count / rows);
 };
-
-/** Time a coverflow card stays in the middle before the next one comes */
-export const COVERFLOW_MS: Record<LogoSpeed, number> = {
-  slow: 3000,
-  medium: 2200,
-  fast: 1500,
-};
-
-/**
- * How a coverflow card is turned at `position`: 0 in the middle, 1 at the
- * right edge, −1 at the left one. The same steps as the CSS keyframes, for
- * browsers without scroll-driven animations (Safari before 26).
- */
-export const coverflowTurnAt = (position: number) => {
-  const p = Math.max(-1, Math.min(1, position));
-  const a = Math.abs(p);
-  // 0 → 0.3 of the way: a little turned; 0.3 → 1: turned away
-  const near = Math.min(a, 0.3) / 0.3;
-  const far = Math.max(0, a - 0.3) / 0.7;
-  const side = p < 0 ? -1 : 1;
-  return {
-    translate: side * (8 * near + 22 * far),
-    rotate: -side * (35 * near + 20 * far),
-    scale: 1 - 0.1 * near - 0.15 * far,
-    opacity: 1 - 0.15 * near - 0.45 * far,
-  };
-};
-
-/** The card whose centre is nearest `centre`, given each card's centre. */
-export const nearestCard = (centres: number[], centre: number) =>
-  centres.reduce(
-    (best, value, index) =>
-      Math.abs(value - centre) < Math.abs(centres[best] - centre)
-        ? index
-        : best,
-    0,
-  );

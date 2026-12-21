@@ -12,7 +12,6 @@ import {
   useLogoBadge,
 } from './LogoBadge';
 import {
-  COVERFLOW_MS,
   Logo,
   LogoDisplay,
   LogoSize,
@@ -21,9 +20,7 @@ import {
   SIZE_PX,
   SPEED_PX,
   copiesToFill,
-  coverflowTurnAt,
   hasBadge,
-  nearestCard,
   nextRotation,
   slotsFor,
   startRotation,
@@ -472,232 +469,6 @@ const RotatingGrid = ({
   );
 };
 
-/* Each logo turns as it crosses the strip: towards the reader in the
-   middle, away from them on both sides (a scroll-driven animation, see
-   https://developer.mozilla.org/docs/Web/CSS/animation-timeline/view) */
-const coverflowTurn = keyframes`
-  0% {
-    transform: translateX(30%) rotateY(-55deg) scale(0.75);
-    opacity: 0.4;
-  }
-  35% {
-    transform: translateX(8%) rotateY(-35deg) scale(0.9);
-    opacity: 0.85;
-  }
-  50% {
-    transform: none;
-    opacity: 1;
-    z-index: 1;
-  }
-  65% {
-    transform: translateX(-8%) rotateY(35deg) scale(0.9);
-    opacity: 0.85;
-  }
-  100% {
-    transform: translateX(-30%) rotateY(55deg) scale(0.75);
-    opacity: 0.4;
-  }
-`;
-
-/**
- * A row of cards coming one after the other to the middle, where the logo
- * faces the reader; they can swipe through it as well.
- */
-const Coverflow = ({
-  logos,
-  speed,
-  size,
-  grayscale,
-  frozen = false,
-  reducedMotion = false,
-}: Omit<LogosDisplayProps, 'display'> & {
-  frozen?: boolean;
-  reducedMotion?: boolean;
-}) => {
-  const { t } = useTranslation();
-  const { phone, wide } = SIZE_PX[size];
-  const cardHeight = `clamp(${phone * 2}px, ${((wide * 2) / 8).toFixed(1)}vw, ${wide * 2}px)`;
-  const strip = useRef<HTMLUListElement>(null);
-  // a pointer or the keyboard on the strip stops it; a swipe, for a while
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const held = hovered || focused;
-  const touched = useRef(0);
-
-  /** Where the strip is scrolled to for a card to be in the middle. */
-  const scrollFor = (ul: HTMLElement, card: HTMLElement) =>
-    card.offsetLeft + card.offsetWidth / 2 - ul.clientWidth / 2;
-
-  // the cards come one after the other to the middle, then back to the first
-  useEffect(() => {
-    if (reducedMotion || frozen || held || logos.length < 2) {
-      return;
-    }
-    const tick = setInterval(() => {
-      const ul = strip.current;
-      if (!ul || Date.now() - touched.current < 4000) {
-        return;
-      }
-      const cards = Array.from(ul.children) as HTMLElement[];
-      const centre = ul.scrollLeft + ul.clientWidth / 2;
-      const current = nearestCard(
-        cards.map((card) => card.offsetLeft + card.offsetWidth / 2),
-        centre,
-      );
-      const next = cards[(current + 1) % cards.length];
-      ul.scrollTo({ left: scrollFor(ul, next), behavior: 'smooth' });
-    }, COVERFLOW_MS[speed]);
-    return () => clearInterval(tick);
-  }, [reducedMotion, frozen, held, speed, logos.length]);
-
-  // browsers without scroll-driven animations turn the cards from here
-  useEffect(() => {
-    const ul = strip.current;
-    if (
-      !ul ||
-      reducedMotion ||
-      typeof CSS === 'undefined' ||
-      CSS.supports?.('animation-timeline: view()')
-    ) {
-      return;
-    }
-    let frame = 0;
-    const turn = () => {
-      frame = 0;
-      const half = ul.clientWidth / 2;
-      const centre = ul.scrollLeft + half;
-      (Array.from(ul.children) as HTMLElement[]).forEach((card) => {
-        const reach = half + card.offsetWidth / 2;
-        const { translate, rotate, scale, opacity } = coverflowTurnAt(
-          (card.offsetLeft + card.offsetWidth / 2 - centre) / reach,
-        );
-        card.style.transform = `translateX(${translate}%) rotateY(${rotate}deg) scale(${scale})`;
-        card.style.opacity = String(opacity);
-        card.style.zIndex = String(Math.round(scale * 100));
-      });
-    };
-    const onScroll = () => {
-      if (!frame) {
-        frame = requestAnimationFrame(turn);
-      }
-    };
-    turn();
-    ul.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => {
-      cancelAnimationFrame(frame);
-      ul.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      // flat again, should less motion be asked meanwhile
-      (Array.from(ul.children) as HTMLElement[]).forEach((card) => {
-        card.style.transform = '';
-        card.style.opacity = '';
-        card.style.zIndex = '';
-      });
-    };
-  }, [reducedMotion, logos.length]);
-
-  const touch = () => {
-    touched.current = Date.now();
-  };
-
-  return (
-    <Box
-      as="ul"
-      ref={strip}
-      tabIndex={0}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocus={() => setFocused(true)}
-      onBlur={(event: React.FocusEvent<HTMLElement>) => {
-        // moving between the logos of the strip keeps it held
-        if (!event.currentTarget.contains(event.relatedTarget)) {
-          setFocused(false);
-        }
-      }}
-      onPointerDown={touch}
-      onWheel={touch}
-      onKeyDown={touch}
-      onTouchStart={touch}
-      aria-label={t('Logos, to scroll sideways', {
-        description: 'Accessible name of logos one swipes through',
-      })}
-      data-testid="logos-coverflow"
-      $direction="row"
-      $align="center"
-      $width="100%"
-      $css={css`
-        position: relative;
-        list-style: none;
-        margin: 0;
-        gap: clamp(4px, 1vw, 12px);
-        /* the first and the last logos can reach the middle */
-        padding: var(--c--globals--spacings--sm)
-          calc(50% - ${cardHeight} * 0.75);
-        overflow-x: auto;
-        overscroll-behavior-x: contain;
-        scroll-snap-type: x mandatory;
-        scrollbar-width: none;
-        perspective: 900px;
-        &::-webkit-scrollbar {
-          display: none;
-        }
-        &:focus-visible {
-          outline: 2px solid
-            var(--c--contextuals--border--semantic--brand--primary);
-          outline-offset: 2px;
-        }
-
-        & > li {
-          flex: 0 0 auto;
-          width: calc(${cardHeight} * 1.5);
-          height: ${cardHeight};
-          scroll-snap-align: center;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          box-sizing: border-box;
-          padding: 0;
-          border-radius: 8px;
-          background: var(--c--contextuals--background--surface--primary, #fff);
-          border: 1px solid var(--c--contextuals--border--surface--primary);
-          box-shadow: 0 6px 18px rgb(0 0 0 / 12%);
-        }
-        & > li > * {
-          height: auto;
-          width: auto;
-          min-width: 0;
-        }
-        /* the logo fits a box well inside its card, whatever its shape:
-           sizes in lengths, not percentages, which some browsers (Safari)
-           leave unresolved in a flex card, the logo then touching its
-           border */
-        & > li img {
-          width: calc(${cardHeight} * 1.5 * 0.62) !important;
-          height: calc(${cardHeight} * 0.56) !important;
-          max-width: none !important;
-          object-fit: contain;
-        }
-
-        @supports (animation-timeline: view()) {
-          @media (prefers-reduced-motion: no-preference) {
-            & > li {
-              animation: ${coverflowTurn} linear both;
-              animation-timeline: view(inline);
-            }
-          }
-        }
-      `}
-    >
-      {logos.map((logo, index) => (
-        <li key={`${logo.src}-${index}`}>
-          <LogoItem logo={logo} size={size} grayscale={grayscale} />
-        </li>
-      ))}
-    </Box>
-  );
-};
-
 /** Logos standing still, in rows as even as the width allows. */
 const StaticGrid = ({
   logos,
@@ -757,7 +528,7 @@ const StaticGrid = ({
   );
 };
 
-/** The logos: scrolling, rotating, swiped through or still. */
+/** The logos: scrolling, rotating or still. */
 export const LogosDisplay = ({
   logos,
   label: title,
@@ -777,17 +548,7 @@ export const LogosDisplay = ({
 
   let content;
   let testId = 'logos-group';
-  if (display === 'coverflow' && logos.length > 0) {
-    // swiped through by the reader too; with reduce motion, still and flat
-    content = (
-      <Coverflow
-        frozen={frozen}
-        reducedMotion={reducedMotion}
-        speed={speed}
-        {...shared}
-      />
-    );
-  } else if (moving && display === 'scroll') {
+  if (moving && display === 'scroll') {
     testId = 'logos-scroll';
     content = (
       <ScrollingStrip roundGap frozen={frozen} speed={speed} {...shared} />

@@ -8,8 +8,8 @@ const logosPropSchema = {
   logos: { default: '[]' as string },
   // a title shown above the logos
   caption: { default: '' as string },
-  // scroll, rotate, coverflow or static; no list of values, as blocks saved
-  // with the two rows (removed) keep that value
+  // scroll, rotate or static; no list of values, as blocks saved with the
+  // two rows or the coverflow (both removed) keep that value
   display: { default: 'scroll' as string },
   speed: {
     default: 'slow' as const,

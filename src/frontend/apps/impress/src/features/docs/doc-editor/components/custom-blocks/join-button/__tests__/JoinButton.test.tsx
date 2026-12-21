@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { Doc, LinkReach } from '@/docs/doc-management/types';
 import { useDocStore } from '@/features/docs/doc-management/stores/useDocStore';
+import { useResponsiveStore } from '@/stores';
 import { AppWrapper } from '@/tests/utils';
 
 import { useVisibilityPreviewStore } from '../../../BlockVisibility/useVisibleContentStore';
@@ -78,6 +79,35 @@ describe('the join button block', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByTestId('join-button')).not.toBeInTheDocument();
+  });
+
+  test('a deleted page shows nothing to readers', async () => {
+    fetchMock.get(`${API}/users/me/`, 401);
+    useDocStore.setState({
+      currentDoc: {
+        id: 'p-1',
+        computed_link_reach: LinkReach.PUBLIC,
+        deleted_at: '2026-12-01T00:00:00Z',
+      } as Doc,
+    });
+
+    view();
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByTestId('join-button')).not.toBeInTheDocument();
+  });
+
+  test('on phones, the default text is short', async () => {
+    fetchMock.get(`${API}/users/me/`, 401);
+    setDoc(LinkReach.PUBLIC);
+    useResponsiveStore.setState({ isSmallMobile: true });
+
+    view();
+
+    const button = await screen.findByTestId('join-button');
+    expect(button).toHaveTextContent('Join');
+    expect(button).not.toHaveTextContent('Sign up');
+    useResponsiveStore.setState({ isSmallMobile: false });
   });
 
   test('previewed as the public link, signed in: shown', async () => {

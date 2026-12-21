@@ -25,6 +25,7 @@ and this project adheres to
 - ✨(frontend) logos: an optional title shown above the logos
 - 🐛(frontend) logos: rotating keeps moving with only a few logos
 - 🔥(frontend) logos: the coverflow display is removed, saved ones scroll
+- 💄(frontend) logos: small, square and round logos as big as the others
 - ✨(collaborators) each block shown to everyone, the public link or signed-in
 - ✨(frontend) edit the public link view or the signed-in view of a page apart
 - 💄(frontend) editing views in a tab bar under the Editing button, signed-in view first

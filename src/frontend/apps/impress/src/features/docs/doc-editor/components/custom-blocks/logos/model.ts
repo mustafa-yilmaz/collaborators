@@ -213,3 +213,20 @@ export const staticColumns = (width: number, size: LogoSize, count: number) => {
   const rows = Math.ceil(count / Math.min(fit, count));
   return Math.ceil(count / rows);
 };
+
+/** How much bigger than the others a logo of that shape is drawn, at most */
+export const MAX_LOGO_SCALE = 1.4;
+
+/**
+ * How much a logo is enlarged for it to look as big as the others: logos
+ * share one height, so a square or round one looked smaller than a wide
+ * wordmark. Logos at least twice as wide as tall keep the height; a square
+ * one is about 1.4 times as tall (the same area as a 2:1 one), never more.
+ */
+export const logoScale = (width: number, height: number) => {
+  if (!(width > 0) || !(height > 0)) {
+    return 1;
+  }
+  const scale = Math.sqrt(2 / (width / height));
+  return Math.round(Math.min(MAX_LOGO_SCALE, Math.max(1, scale)) * 100) / 100;
+};

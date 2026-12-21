@@ -10,6 +10,7 @@ import {
   Logo,
   asDisplay,
   copiesToFill,
+  logoScale,
   moveLogo,
   nameFromFile,
   nextRotation,
@@ -88,6 +89,18 @@ describe('the logos of a block', () => {
     expect(staticColumns(760, 'medium', 7)).toBe(4);
     expect(staticColumns(2000, 'medium', 7)).toBe(7);
     expect(staticColumns(2000, 'medium', 1)).toBe(1);
+  });
+
+  test('square or round ones drawn a little bigger, to look as big', () => {
+    // wide wordmarks keep the height
+    expect(logoScale(400, 160)).toBe(1);
+    expect(logoScale(40, 20)).toBe(1);
+    // a square one has the area of a 2:1 one, a tall one is capped
+    expect(logoScale(48, 48)).toBe(1.4);
+    expect(logoScale(60, 120)).toBe(1.4);
+    expect(logoScale(150, 100)).toBe(1.15);
+    // an image whose size can't be read is left as it is
+    expect(logoScale(0, 0)).toBe(1);
   });
 
   test('rotate through every logo, never twice on screen', () => {

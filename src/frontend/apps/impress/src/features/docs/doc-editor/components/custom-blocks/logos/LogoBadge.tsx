@@ -11,7 +11,11 @@ import {
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
-import { Logo, siteName } from './model';
+import { Logo, MAX_LOGO_SCALE, siteName } from './model';
+import { useLogoScale } from './useLogoScale';
+
+/** Height of a wide logo in its badge; square ones are a little taller */
+const BADGE_LOGO_PX = 72;
 
 /**
  * Collaborators: the badge of a logo, telling who it is of (the logo
@@ -75,6 +79,29 @@ export const LogoBadgeProvider = BadgeContext.Provider;
 export const isTouchScreen = () =>
   typeof window !== 'undefined' &&
   !!window.matchMedia?.('(hover: none)').matches;
+
+/** The logo in its badge: every logo as big as the others, small images
+ * enlarged. */
+const BadgeLogo = ({ src }: { src: string }) => {
+  const shape = useLogoScale(src);
+  return (
+    <img
+      ref={shape.ref}
+      onLoad={shape.onLoad}
+      src={src}
+      alt=""
+      draggable={false}
+      referrerPolicy="no-referrer"
+      style={{
+        display: 'block',
+        height: Math.round(BADGE_LOGO_PX * shape.scale),
+        width: 'auto',
+        maxWidth: '100%',
+        objectFit: 'contain',
+      }}
+    />
+  );
+};
 
 /** The badge shown, above its logo, or under it near the top. */
 export const LogoBadge = ({ controls }: { controls: BadgeControls }) => {
@@ -189,7 +216,7 @@ export const LogoBadge = ({ controls }: { controls: BadgeControls }) => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          height: 96,
+          height: Math.round(BADGE_LOGO_PX * MAX_LOGO_SCALE) + 24,
           padding: 12,
           marginBottom: 10,
           boxSizing: 'border-box',
@@ -198,20 +225,7 @@ export const LogoBadge = ({ controls }: { controls: BadgeControls }) => {
             'var(--c--contextuals--background--surface--secondary, #f6f6f6)',
         }}
       >
-        <img
-          src={logo.src}
-          alt=""
-          draggable={false}
-          referrerPolicy="no-referrer"
-          style={{
-            display: 'block',
-            maxWidth: '100%',
-            maxHeight: 72,
-            width: 'auto',
-            height: 'auto',
-            objectFit: 'contain',
-          }}
-        />
+        <BadgeLogo src={logo.src} />
       </div>
       {logo.name && (
         <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 2 }}>

@@ -145,7 +145,9 @@ export const EditingViewSwitch = ({ doc, ydoc }: EditingViewSwitchProps) => {
   const setEditingView = useEditingViewStore((state) => state.setEditingView);
   const visibilities = useBlockVisibilities(ydoc);
   const isPublic = getDocLinkReach(doc) === LinkReach.PUBLIC;
-  const isShown = isPublic || Object.keys(visibilities).length > 0;
+  // and while a view is edited, to leave it
+  const isShown =
+    isPublic || Object.keys(visibilities).length > 0 || !!audience;
 
   // leaving the page leaves its view
   useEffect(

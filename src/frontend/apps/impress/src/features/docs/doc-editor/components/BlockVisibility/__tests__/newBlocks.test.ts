@@ -381,6 +381,20 @@ describe('touchesHiddenBlocks', () => {
     expect(editor.document.map((block) => block.id)).toEqual(ids);
   });
 
+  it.each([
+    [[] as string[], { bold: true }],
+    [['hidden'], {}],
+  ])('formats across a block unless it is hidden (%j)', (hidden, styles) => {
+    const editor = makeThreeBlocks();
+    const unsubscribe = guard(editor, hidden);
+    editor.setSelection('a', 'b');
+    editor.addStyles({ bold: true });
+    unsubscribe();
+    expect(editor.document[1].content).toEqual([
+      { type: 'text', text: 'Not in this view', styles },
+    ]);
+  });
+
   it('lets the blocks of the view be edited', () => {
     const editor = makeThreeBlocks();
     const unsubscribe = guard(editor, ['hidden']);

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   emailHref,
+  fullAddress,
   parseContacts,
   phoneHref,
   shortAddress,
@@ -26,7 +27,10 @@ describe('contact cards model', () => {
     expect(webHref('www.example.com')).toBe('https://www.example.com');
     expect(webHref('javascript:alert(1)')).toBeNull();
     expect(shortAddress('http://www.linkedin.com/in/someone/')).toBe(
-      'www.linkedin.com/in/someone',
+      'linkedin.com/in/someone',
+    );
+    expect(fullAddress('www.railwaysconsultant.com')).toBe(
+      'https://www.railwaysconsultant.com',
     );
   });
 });

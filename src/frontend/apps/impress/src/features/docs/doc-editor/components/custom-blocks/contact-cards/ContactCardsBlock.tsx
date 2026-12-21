@@ -15,6 +15,7 @@ import {
   MAX_CONTACTS,
   emailHref,
   emptyContact,
+  fullAddress,
   isEmptyContact,
   parseContacts,
   phoneHref,
@@ -51,7 +52,7 @@ const ContactCardsStyle = createGlobalStyle`
     color: var(--c--globals--colors--gray-600, #5d5d70);
   }
   .contact-card__organisation {
-    font-weight: 600;
+    font-weight: 400;
   }
   .contact-card__place {
     color: var(--c--globals--colors--gray-500, #79798c);
@@ -120,11 +121,14 @@ const Way = ({
   text,
   href,
   label,
+  shown = (value: string) => value.trim(),
 }: {
   icon: string | keyof typeof BRAND_ICONS;
   text: string;
   href: string | null;
   label: string;
+  /** how the address reads on the card */
+  shown?: (value: string) => string;
 }) => {
   if (!text.trim()) {
     return null;
@@ -145,7 +149,7 @@ const Way = ({
             ? { target: '_blank', rel: 'noopener noreferrer' }
             : {})}
         >
-          {external ? shortAddress(text) : text.trim()}
+          {shown(text)}
         </a>
       ) : (
         <span aria-label={`${label}: ${text.trim()}`}>{text.trim()}</span>
@@ -183,13 +187,13 @@ export const ContactCard = ({ contact }: { contact: Contact }) => {
       {ways && (
         <div className="contact-card__ways">
           <Way
-            icon="call"
+            icon="smartphone"
             text={contact.phone}
             href={phoneHref(contact.phone)}
             label={t('Phone', { description: 'Contact card: phone number' })}
           />
           <Way
-            icon="mail"
+            icon="alternate_email"
             text={contact.email}
             href={emailHref(contact.email)}
             label={t('E-mail', { description: 'Contact card: e-mail' })}
@@ -198,18 +202,21 @@ export const ContactCard = ({ contact }: { contact: Contact }) => {
             icon="language"
             text={contact.website}
             href={webHref(contact.website)}
+            shown={fullAddress}
             label={t('Website', { description: 'Contact card: website' })}
           />
           <Way
             icon="linkedin"
             text={contact.linkedin}
             href={webHref(contact.linkedin)}
+            shown={shortAddress}
             label="LinkedIn"
           />
           <Way
             icon="linktree"
             text={contact.linktree}
             href={webHref(contact.linktree)}
+            shown={shortAddress}
             label="Linktree"
           />
         </div>

@@ -84,10 +84,14 @@ export const webHref = (address: string) => {
   return href && /^https?:/i.test(href) ? href : null;
 };
 
-/** An address as people read it: without its scheme and last slash. */
+/** A profile address as people read it: without its scheme, "www." and last slash. */
 export const shortAddress = (address: string) =>
   address
     .trim()
     .replace(/^https?:\/\//i, '')
-    .replace(/^www\./i, 'www.')
+    .replace(/^www\./i, '')
     .replace(/\/$/, '');
+
+/** A website as people read it: in full, with its scheme, without last slash. */
+export const fullAddress = (address: string) =>
+  (webHref(address) ?? address.trim()).replace(/\/$/, '');

@@ -48,6 +48,15 @@ def test_set_short_address_and_resolve_it_signed_out():
     assert client_for().get(f"/api/v1.0/documents/{page.id}/").status_code == 200
 
 
+def test_short_address_turns_underscores_into_dashes():
+    """Underscores, which the page route doesn't take, become dashes."""
+    owner = factories.UserFactory()
+    page = factories.DocumentFactory(users=[(owner, "owner")])
+
+    response = set_address(owner, page, "team_handbook")
+    assert response.json()["short_address"] == "team-handbook"
+
+
 def test_clear_short_address():
     """An empty address removes it; the address no longer leads anywhere."""
     owner = factories.UserFactory()

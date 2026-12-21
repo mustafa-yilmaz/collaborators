@@ -232,7 +232,8 @@ class PublicationSerializer(serializers.Serializer):
         """Lowercase words separated by dashes, unique, not an app route."""
         if not value.strip():
             return None
-        address = slugify(value)[:60].strip("-")
+        # no underscores: the frontend server routes /page/<letters, digits, dashes>
+        address = slugify(value).replace("_", "-")[:60].strip("-")
         if not address:
             raise serializers.ValidationError(
                 _("Use letters, digits and dashes, such as team-handbook.")

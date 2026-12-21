@@ -3,6 +3,7 @@ import { css } from 'styled-components';
 
 import { Box, BoxButton, Icon, Text } from '@/components';
 import { CardFloatingBar } from '@/components/FloatingBar';
+import { useResponsiveStore } from '@/stores';
 
 import {
   EditingView,
@@ -43,6 +44,8 @@ export const EditingViewTabs = ({ docId }: { docId: string }) => {
   const setEditingView = useEditingViewStore((state) => state.setEditingView);
   const isCollapsed = useEditingViewStore((state) => state.isCollapsed);
   const setCollapsed = useEditingViewStore((state) => state.setCollapsed);
+  // on narrow screens the tabs are stacked, so the header row keeps its width
+  const { isMobile } = useResponsiveStore();
 
   if (!view) {
     return null;
@@ -115,8 +118,8 @@ export const EditingViewTabs = ({ docId }: { docId: string }) => {
           <Box
             role="radiogroup"
             aria-label={groupLabel}
-            $direction="row"
-            $align="center"
+            $direction={isMobile ? 'column' : 'row'}
+            $align={isMobile ? 'stretch' : 'center'}
             $gap="4xs"
             $padding="4xs"
           >
@@ -160,7 +163,7 @@ export const EditingViewTabs = ({ docId }: { docId: string }) => {
           $size="xs"
           $variation="secondary"
           $css={css`
-            max-width: 22rem;
+            max-width: min(22rem, 60vw);
             text-align: end;
           `}
         >

@@ -1,5 +1,5 @@
 import type { Node } from '@tiptap/pm/model';
-import type { Transaction } from '@tiptap/pm/state';
+import type { EditorState, Transaction } from '@tiptap/pm/state';
 
 import type { Audience, BlockVisibility } from './visibility';
 
@@ -20,8 +20,33 @@ export interface BlockChange {
 // what the person editing did, not an undo or someone else's change
 const OWN_SOURCES = ['local', 'paste', 'drop'];
 
-const hasText = (block?: ChangedBlock) =>
-  Array.isArray(block?.content) && block.content.length > 0;
+interface InlineItem {
+  text?: string;
+  content?: InlineItem[];
+}
+
+/** A block's own text (not its children's). */
+const textOf = (block?: ChangedBlock): string =>
+  Array.isArray(block?.content)
+    ? (block.content as InlineItem[])
+        .map((item) =>
+          typeof item.text === 'string'
+            ? item.text
+            : textOf({ id: '', content: item.content }),
+        )
+        .join('')
+    : '';
+
+/** The text an edit moved out of the end of a block, if it did. */
+const movedText = ({ block, prevBlock }: BlockChange) => {
+  const before = textOf(prevBlock);
+  const after = textOf(block);
+  let kept = 0;
+  while (kept < before.length && before[kept] === after[kept]) {
+    kept += 1;
+  }
+  return before.slice(kept);
+};
 
 const descendantIds = (block: ChangedBlock, ids = new Set<string>()) => {
   block.children?.forEach((child) => {
@@ -35,9 +60,9 @@ const descendantIds = (block: ChangedBlock, ids = new Set<string>()) => {
  * Collaborators: who sees the blocks just added while editing the view of
  * one audience: that audience alone, since what is added there is for it.
  *
- * Splitting a block in two is not adding one: the half that moves to a new
- * block keeps the visibility of the block it comes from (all of its text, if
- * split at its very start). The visibility of blocks already there never
+ * Splitting a block in two is not adding one: the block the end of its text
+ * moves to keeps the visibility of the block it comes from (all of its text,
+ * if split at its very start), also when what is pasted lands in between. The visibility of blocks already there never
  * changes, so undoing an edit gives back what it was.
  */
 export const visibilitiesOfNewBlocks = (
@@ -57,23 +82,25 @@ export const visibilitiesOfNewBlocks = (
   const nested = new Set<string>();
   inserted.forEach((change) => descendantIds(change.block, nested));
 
-  const split = own.find(
-    (change) =>
-      change.type === 'update' &&
-      change.source.type === 'local' &&
-      hasText(change.prevBlock),
-  );
+  // a block split in two (Enter, or pasting several blocks into it): the
+  // text after the split ends the last block added
+  const splits = own
+    .filter((change) => change.type === 'update')
+    .map((change) => ({ blockId: change.block.id, moved: movedText(change) }))
+    .filter(({ moved }) => moved.length > 0);
 
   const result: Record<string, BlockVisibility> = {};
-  inserted.forEach(({ block, source }) => {
-    if (nested.has(block.id)) {
-      return;
-    }
-    if (split && source.type === 'local' && hasText(block)) {
-      result[block.id] = visibilityOf(split.block.id);
-      return;
-    }
+  const outermost = inserted.filter(({ block }) => !nested.has(block.id));
+  outermost.forEach(({ block }) => {
     result[block.id] = audience;
+  });
+  splits.forEach(({ blockId, moved }) => {
+    const holder = [...outermost]
+      .reverse()
+      .find(({ block }) => textOf(block).endsWith(moved));
+    if (holder) {
+      result[holder.block.id] = visibilityOf(blockId);
+    }
   });
   return result;
 };
@@ -107,4 +134,23 @@ export const touchesHiddenBlocks = (
   return [...blocksAmong(tr.before, hiddenIds)].some(
     ([id, node]) => !after.get(id)?.eq(node),
   );
+};
+
+/** Whether the selection runs across blocks hidden from the view edited. */
+export const selectionHoldsHidden = (
+  state: EditorState,
+  hiddenIds: Set<string>,
+) => {
+  if (!hiddenIds.size || state.selection.empty) {
+    return false;
+  }
+  let holds = false;
+  state.doc.nodesBetween(state.selection.from, state.selection.to, (node) => {
+    const id = node.attrs.id as unknown;
+    if (typeof id === 'string' && hiddenIds.has(id)) {
+      holds = true;
+    }
+    return !holds;
+  });
+  return holds;
 };

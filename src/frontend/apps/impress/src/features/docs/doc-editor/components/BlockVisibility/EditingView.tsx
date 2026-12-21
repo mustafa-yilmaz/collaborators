@@ -8,7 +8,11 @@ import { Doc, LinkReach, getDocLinkReach } from '@/docs/doc-management';
 
 import type { DocsBlockNoteEditor } from '../../types';
 
-import { touchesHiddenBlocks, visibilitiesOfNewBlocks } from './newBlocks';
+import {
+  selectionHoldsHidden,
+  touchesHiddenBlocks,
+  visibilitiesOfNewBlocks,
+} from './newBlocks';
 import {
   useEditingAudience,
   useEditingViewStore,
@@ -20,7 +24,18 @@ import {
   readVisibilities,
   setBlockVisibility,
   useBlockVisibilities,
+  withoutHiddenBlocks,
 } from './visibility';
+
+interface NestedBlock {
+  id: string;
+  children?: NestedBlock[];
+}
+
+/** Whether a block is hidden, or holds one that is. */
+const holdsHidden = (block: NestedBlock, hidden: Set<string>): boolean =>
+  hidden.has(block.id) ||
+  !!block.children?.some((child) => holdsHidden(child, hidden));
 
 /**
  * Collaborators: while the view of one audience is edited, the blocks added
@@ -61,9 +76,45 @@ export const useNewBlocksInEditingView = (
         );
       });
     });
+
+    // copying across hidden blocks copies the selected blocks without them
+    const view = editor.prosemirrorView;
+    const onCopy = (event: ClipboardEvent) => {
+      const hidden = hiddenBlockIds(readVisibilities(ydoc), audience);
+      if (!view || !selectionHoldsHidden(view.state, hidden)) {
+        return;
+      }
+      const selected = editor.getSelection()?.blocks ?? [];
+      const blocks = withoutHiddenBlocks(selected, hidden);
+      // ProseMirror leaves an event already handled to others
+      event.preventDefault();
+      event.clipboardData?.setData(
+        'blocknote/html',
+        editor.blocksToFullHTML(blocks),
+      );
+      event.clipboardData?.setData(
+        'text/html',
+        editor.blocksToHTMLLossy(blocks),
+      );
+      event.clipboardData?.setData(
+        'text/plain',
+        editor.blocksToMarkdownLossy(blocks),
+      );
+      if (event.type === 'cut') {
+        // the hidden blocks stay, and the blocks holding them
+        editor.removeBlocks(
+          selected.filter((block) => !holdsHidden(block, hidden)),
+        );
+      }
+    };
+    view?.dom.addEventListener('copy', onCopy, true);
+    view?.dom.addEventListener('cut', onCopy, true);
+
     return () => {
       unsubscribeBefore();
       unsubscribe?.();
+      view?.dom.removeEventListener('copy', onCopy, true);
+      view?.dom.removeEventListener('cut', onCopy, true);
     };
   }, [audience, editor, ydoc]);
 };

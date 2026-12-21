@@ -2,8 +2,19 @@ import { BlockNoteEditor } from '@blocknote/core';
 import { TextSelection } from '@tiptap/pm/state';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { touchesHiddenBlocks, visibilitiesOfNewBlocks } from '../newBlocks';
+import {
+  selectionHoldsHidden,
+  touchesHiddenBlocks,
+  visibilitiesOfNewBlocks,
+} from '../newBlocks';
 import type { BlockVisibility } from '../visibility';
+
+// jsdom has no clipboard events, which pasting in ProseMirror makes
+if (typeof globalThis.ClipboardEvent === 'undefined') {
+  globalThis.ClipboardEvent = class extends Event {
+    clipboardData = null;
+  };
+}
 
 const editors: BlockNoteEditor[] = [];
 
@@ -116,6 +127,31 @@ describe('visibilitiesOfNewBlocks', () => {
     );
   });
 
+  it('keeps the visibility of text split by blocks pasted into it', () => {
+    const editor = makeEditor();
+    const chosen = chosenAfter(editor, () => {
+      editor.setTextCursorPosition('shared', 'start');
+      const view = editor.prosemirrorView;
+      const position = view.state.doc.resolve(view.state.selection.from + 5);
+      view.dispatch(view.state.tr.setSelection(TextSelection.near(position)));
+      view.pasteHTML('<p>One</p><p>Two</p><p>Three</p>');
+    });
+    const texts = editor.document.map((block) =>
+      (block.content as { text: string }[]).map((item) => item.text).join(''),
+    );
+    const holder =
+      editor.document[texts.findIndex((text) => text.endsWith(' world'))];
+    expect(holder.id).not.toBe('shared');
+    expect(chosen[holder.id]).toBe('everyone');
+    const pasted = editor.document.filter(
+      (block) =>
+        block.id !== 'shared' &&
+        block.id !== holder.id &&
+        block.id !== 'public-one',
+    );
+    pasted.forEach((block) => expect(chosen[block.id]).toBe('public'));
+  });
+
   it('leaves undone and others’ changes alone', () => {
     expect(
       visibilitiesOfNewBlocks(
@@ -204,5 +240,17 @@ describe('touchesHiddenBlocks', () => {
     editor.removeBlocks(['parent']);
     unsubscribe();
     expect(editor.document[0].id).toBe('parent');
+  });
+
+  it('finds hidden blocks in a selection', () => {
+    const editor = makeThreeBlocks();
+    editor.setSelection('a', 'b');
+    expect(
+      selectionHoldsHidden(editor.prosemirrorView.state, new Set(['hidden'])),
+    ).toBe(true);
+    editor.setSelection('hidden', 'b');
+    expect(
+      selectionHoldsHidden(editor.prosemirrorView.state, new Set(['a'])),
+    ).toBe(false);
   });
 });

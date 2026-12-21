@@ -10,8 +10,10 @@ import {
   Logo,
   asDisplay,
   copiesToFill,
+  coverflowTurnAt,
   moveLogo,
   nameFromFile,
+  nearestCard,
   nextRotation,
   normalizeLink,
   parseLogos,
@@ -87,6 +89,21 @@ describe('the logos of a block', () => {
     expect(staticColumns(760, 'medium', 7)).toBe(4);
     expect(staticColumns(2000, 'medium', 7)).toBe(7);
     expect(staticColumns(2000, 'medium', 1)).toBe(1);
+  });
+
+  test('in a coverflow, turn away from the middle on both sides', () => {
+    const middle = coverflowTurnAt(0);
+    expect(Math.abs(middle.rotate)).toBe(0);
+    expect(middle.scale).toBe(1);
+    expect(middle.opacity).toBe(1);
+    const right = coverflowTurnAt(1);
+    const left = coverflowTurnAt(-1);
+    expect(right.rotate).toBeCloseTo(-55);
+    expect(left.rotate).toBeCloseTo(55);
+    expect(right.translate).toBeCloseTo(30);
+    expect(right.scale).toBeCloseTo(0.75);
+    expect(coverflowTurnAt(5)).toEqual(right);
+    expect(nearestCard([50, 150, 250], 160)).toBe(1);
   });
 
   test('rotate through every logo, never twice on screen', () => {

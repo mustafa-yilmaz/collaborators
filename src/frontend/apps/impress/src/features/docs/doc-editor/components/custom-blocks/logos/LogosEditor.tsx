@@ -216,7 +216,7 @@ export const LogosEditor = ({
             },
           ]}
         />
-        {display !== 'static' && display !== 'coverflow' && (
+        {display !== 'static' && (
           <Choice<LogoSpeed>
             label={t('Speed', { description: 'How fast scrolling logos move' })}
             value={speed}

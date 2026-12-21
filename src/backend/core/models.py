@@ -1199,6 +1199,9 @@ class Document(MP_Node, BaseModel):
     keep_private = models.BooleanField(default=False)
     # Let search engines index the page when it is public
     allow_indexing = models.BooleanField(default=False)
+    # Collaborators: a short address of the page's choosing, /page/<address>/,
+    # easier to share than its id (which keeps working)
+    short_address = models.SlugField(max_length=60, unique=True, null=True, blank=True)
     # Collaborators: a space's link before it was published as a wiki, given
     # back when the wiki is unpublished
     pre_wiki_link_reach = models.CharField(

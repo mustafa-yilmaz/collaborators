@@ -338,6 +338,10 @@ urlpatterns = [
                     "spaces/<uuid:resource_id>/wiki/release/",
                     publishing.SpaceWikiReleaseView.as_view(),
                 ),
+                path(
+                    "page-addresses/<slug:address>/",
+                    publishing.PageAddressView.as_view(),
+                ),
                 path("wiki/<slug:slug>/", publishing.PublicWikiView.as_view()),
                 path("wiki/<slug:slug>/search/", publishing.WikiSearchView.as_view()),
                 path(

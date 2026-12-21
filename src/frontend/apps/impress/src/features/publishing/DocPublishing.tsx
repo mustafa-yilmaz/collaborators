@@ -25,6 +25,134 @@ const ErrorText = ({ children }: { children?: string }) =>
     </Text>
   ) : null;
 
+/**
+ * Collaborators: a page's short address, /page/<address>/, easier to share
+ * than its id; the page's own address keeps working
+ */
+const ShortAddress = ({
+  docId,
+  publication,
+}: {
+  docId: string;
+  publication: Publication;
+}) => {
+  const { t } = useTranslation();
+  const copyToClipboard = useClipboard();
+  const update = useUpdatePublication(docId);
+  const saved = publication.short_address ?? '';
+  const [address, setAddress] = useState(saved);
+  const wanted = slugify(address).slice(0, 60);
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const savedUrl = saved ? `${origin}/page/${saved}/` : '';
+
+  return (
+    <Box $gap="xs" className="--collaborators--short-address">
+      {savedUrl && (
+        <Box
+          $direction="row"
+          $align="center"
+          $gap="xs"
+          $padding={{ horizontal: 'xs', vertical: '3xs' }}
+          $css={css`
+            border-radius: var(--c--globals--spacings--3xs);
+            background: var(
+              --c--contextuals--background--semantic--contextual--primary
+            );
+          `}
+        >
+          <Icon iconName="link" $size="18px" $variation="secondary" />
+          <StyledLink
+            href={savedUrl}
+            target="_blank"
+            $css="flex: 1; min-width: 0;"
+          >
+            <Text $size="sm" $weight="500" $ellipsis>
+              {savedUrl}
+            </Text>
+          </StyledLink>
+          <BoxButton
+            aria-label={t('Copy the short address', {
+              description: 'Button copying the short address of a page',
+            })}
+            title={t('Copy the short address', {
+              description: 'Button copying the short address of a page',
+            })}
+            onClick={() =>
+              copyToClipboard(
+                savedUrl,
+                t('Link Copied !', {
+                  description:
+                    'Toast confirming a link was copied to the clipboard',
+                }),
+                t('Failed to copy link', {
+                  description: 'Toast shown when copying a link failed',
+                }),
+              )
+            }
+            $padding="3xs"
+          >
+            <Icon iconName="content_copy" $size="18px" $variation="secondary" />
+          </BoxButton>
+        </Box>
+      )}
+      <Input
+        fullWidth
+        label={t('Short address (optional)', {
+          description: 'Label of the short address field of a page',
+        })}
+        text={t(
+          '{{address}} — easier to share. The page keeps its own address too.',
+          {
+            description: 'Help of the short address field of a page',
+            address: `${origin}/page/${wanted || '…'}/`,
+          },
+        )}
+        value={address}
+        disabled={!publication.can_publish}
+        onChange={(event) => setAddress(event.target.value)}
+      />
+      <ErrorText>{update.error?.cause?.[0]}</ErrorText>
+      {publication.can_publish && (
+        <Box $direction="row" $gap="xs" $justify="flex-end">
+          {saved && (
+            <Button
+              variant="secondary"
+              size="small"
+              disabled={update.isPending}
+              onClick={() =>
+                update.mutate(
+                  { short_address: '' },
+                  { onSuccess: () => setAddress('') },
+                )
+              }
+            >
+              {t('Remove', {
+                description: 'Removes the short address of a page',
+              })}
+            </Button>
+          )}
+          <Button
+            size="small"
+            disabled={!wanted || wanted === saved || update.isPending}
+            onClick={() =>
+              update.mutate(
+                { short_address: wanted },
+                {
+                  onSuccess: (data) => setAddress(data.short_address ?? ''),
+                },
+              )
+            }
+          >
+            {t('Save address', {
+              description: 'Button saving the short address of a page',
+            })}
+          </Button>
+        </Box>
+      )}
+    </Box>
+  );
+};
+
 const WikiSettings = ({
   doc,
   publication,
@@ -373,6 +501,7 @@ export const DocPublishing = ({ doc }: { doc: Doc }) => {
           }
         />
       )}
+      {!isSpace && <ShortAddress docId={doc.id} publication={publication} />}
       {!isSpace && !publication.is_public && !isSubPage && (
         <Text $size="sm" $variation="secondary">
           {t(

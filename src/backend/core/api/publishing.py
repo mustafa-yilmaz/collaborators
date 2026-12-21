@@ -168,6 +168,10 @@ def published_wiki(document):
 
 RESERVED_WIKI_SLUGS = {"page", "space", "workspace", "docs"}
 
+# Collaborators: app routes under /page/ that a short address can't take
+RESERVED_SHORT_ADDRESSES = {"new"}
+UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
 
 def published_space(slug):
     """The space published as a wiki at this address, or a 404."""
@@ -219,12 +223,40 @@ class PublicationSerializer(serializers.Serializer):
 
     keep_private = serializers.BooleanField(required=False)
     allow_indexing = serializers.BooleanField(required=False)
+    # Collaborators: /page/<short_address>/, or "" for none
+    short_address = serializers.CharField(
+        max_length=60, required=False, allow_blank=True
+    )
+
+    def validate_short_address(self, value):
+        """Lowercase words separated by dashes, unique, not an app route."""
+        if not value.strip():
+            return None
+        # no underscores: the frontend server routes /page/<letters, digits, dashes>
+        address = slugify(value).replace("_", "-")[:60].strip("-")
+        if not address:
+            raise serializers.ValidationError(
+                _("Use letters, digits and dashes, such as team-handbook.")
+            )
+        if address in RESERVED_SHORT_ADDRESSES or UUID_RE.match(address):
+            raise serializers.ValidationError(
+                _("This address is used by the platform: choose another one.")
+            )
+        taken = models.Document.objects.filter(short_address=address).exclude(
+            pk=self.context["document"].pk
+        )
+        if taken.exists():
+            raise serializers.ValidationError(
+                _("This address is taken by another page.")
+            )
+        return address
 
 
 class DocumentPublicationView(APIView):
     """
     GET  /documents/<id>/publication/ — is the page public, in a wiki, indexed?
-    PUT  /documents/<id>/publication/ {keep_private, allow_indexing}
+    PUT  /documents/<id>/publication/ {keep_private, allow_indexing,
+         short_address}
     """
 
     permission_classes = [AllowAny]
@@ -253,6 +285,7 @@ class DocumentPublicationView(APIView):
             "is_public": is_public,
             "keep_private": document.keep_private,
             "allow_indexing": document.allow_indexing,
+            "short_address": document.short_address,
             # search engines may index the page itself, or its whole wiki
             "indexable": is_public
             and (document.allow_indexing or bool(wiki and wiki.allow_indexing)),
@@ -285,7 +318,9 @@ class DocumentPublicationView(APIView):
         abilities = document.get_abilities(request.user)
         if not abilities["link_configuration"]:
             raise drf.exceptions.PermissionDenied()
-        serializer = PublicationSerializer(data=request.data)
+        serializer = PublicationSerializer(
+            data=request.data, context={"document": document}
+        )
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
@@ -300,6 +335,16 @@ class DocumentPublicationView(APIView):
                 _("Your workspace only lets its administrators publish.")
             )
 
+        if data.get("short_address"):
+            if document.is_space:
+                raise drf.exceptions.ValidationError(
+                    {"short_address": _("Only pages can have a short address.")}
+                )
+            if not can_publish(request.user, document, abilities):
+                raise drf.exceptions.PermissionDenied(
+                    _("Your workspace only lets its administrators publish.")
+                )
+
         for field, value in data.items():
             setattr(document, field, value)
         if data:
@@ -307,6 +352,25 @@ class DocumentPublicationView(APIView):
             # may still read the page and the ones below it
             document.save(update_fields=[*data, "updated_at"])
         return drf.response.Response(self._state(document, request.user))
+
+
+class PageAddressView(APIView):
+    """
+    GET /page-addresses/<address>/ — the id of the page at /page/<address>/.
+    Collaborators: the page itself still decides who may read it.
+    """
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, address):
+        """Tell which page a short address leads to."""
+        document = models.Document.objects.filter(
+            short_address=address.lower(),
+            ancestors_deleted_at__isnull=True,
+        ).first()
+        if document is None:
+            raise drf.exceptions.NotFound()
+        return drf.response.Response({"id": str(document.pk)})
 
 
 # -- Spaces published as wikis

@@ -12,6 +12,8 @@ export interface Publication {
   is_public: boolean;
   keep_private: boolean;
   allow_indexing: boolean;
+  /** Collaborators: its short address, /page/<short_address>/, if any */
+  short_address: string | null;
   /** Search engines may index it: the page, or its whole wiki, allows it */
   indexable: boolean;
   wiki: {
@@ -141,7 +143,7 @@ export function useUpdatePublication(docId: string) {
   return useMutation<
     Publication,
     APIError,
-    { keep_private?: boolean; allow_indexing?: boolean }
+    { keep_private?: boolean; allow_indexing?: boolean; short_address?: string }
   >({
     mutationFn: (data) =>
       request<Publication>(
@@ -153,6 +155,20 @@ export function useUpdatePublication(docId: string) {
       queryClient.setQueryData([KEY_PUBLICATION, docId], data);
       void queryClient.invalidateQueries({ queryKey: [KEY_DOC] });
     },
+  });
+}
+
+/** Collaborators: the id of the page at /page/<address>/. */
+export function usePageAddress(address: string, enabled = true) {
+  return useQuery<{ id: string }, APIError>({
+    queryKey: [KEY_PUBLICATION, 'address', address],
+    queryFn: () =>
+      request<{ id: string }>(
+        `page-addresses/${encodeURIComponent(address)}/`,
+        'Failed to find the page',
+      ),
+    enabled: enabled && !!address,
+    retry: noRetryOnDenied,
   });
 }
 

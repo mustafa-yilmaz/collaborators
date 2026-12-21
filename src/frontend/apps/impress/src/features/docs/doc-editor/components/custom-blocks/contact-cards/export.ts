@@ -34,8 +34,8 @@ export const contactsAsParagraph = (block: ContactCardsBlockLike) => ({
         contact.phone,
         contact.email,
         contact.website,
-        contact.linkedin,
         contact.linktree,
+        contact.linkedin,
       ]
         .map((value) => value.trim())
         .filter(Boolean);

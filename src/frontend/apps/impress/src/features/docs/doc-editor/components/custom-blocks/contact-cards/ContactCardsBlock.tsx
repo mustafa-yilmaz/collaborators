@@ -51,7 +51,9 @@ const ContactCardsStyle = createGlobalStyle`
   .contact-card__role {
     color: var(--c--globals--colors--gray-600, #5d5d70);
   }
-  .contact-card__organisation {
+  .contact-card .contact-card__organisation,
+  .bn-root .contact-card .contact-card__organisation,
+  .contact-card-form input {
     font-weight: 400;
   }
   .contact-card__place {
@@ -165,8 +167,8 @@ export const ContactCard = ({ contact }: { contact: Contact }) => {
     contact.phone,
     contact.email,
     contact.website,
-    contact.linkedin,
     contact.linktree,
+    contact.linkedin,
   ].some((value) => value.trim());
   return (
     <div className="contact-card" data-testid="contact-card">
@@ -206,18 +208,18 @@ export const ContactCard = ({ contact }: { contact: Contact }) => {
             label={t('Website', { description: 'Contact card: website' })}
           />
           <Way
-            icon="linkedin"
-            text={contact.linkedin}
-            href={webHref(contact.linkedin)}
-            shown={shortAddress}
-            label="LinkedIn"
-          />
-          <Way
             icon="linktree"
             text={contact.linktree}
             href={webHref(contact.linktree)}
             shown={shortAddress}
             label="Linktree"
+          />
+          <Way
+            icon="linkedin"
+            text={contact.linkedin}
+            href={webHref(contact.linkedin)}
+            shown={shortAddress}
+            label="LinkedIn"
           />
         </div>
       )}
@@ -309,7 +311,12 @@ export const ContactCardsView = ({
         `}
       >
         {contacts.map((contact, index) => (
-          <Box key={index} $gap="2xs" data-testid="contact-form">
+          <Box
+            key={index}
+            $gap="2xs"
+            className="contact-card-form"
+            data-testid="contact-form"
+          >
             <Box $direction="row" $align="center" $justify="space-between">
               <Text $size="sm" $weight="600">
                 {contact.name.trim() ||
@@ -414,7 +421,7 @@ export const ContactCardsBlock = createReactBlockSpec(
     content: 'none',
     propSchema: {
       // the contacts, as JSON: [{ name, role, organisation, place, phone,
-      // email, website, linkedin, linktree }]
+      // email, website, linktree, linkedin }]
       contacts: { default: JSON.stringify([emptyContact()]) },
     },
   },

@@ -6,6 +6,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+- 💄(frontend) contact cards: Linktree before LinkedIn, organisation never bold
+
 ### Added
 
 - ✨(collaborators) a short address of its choosing for a page: /page/<name>/

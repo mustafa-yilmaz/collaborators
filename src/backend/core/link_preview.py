@@ -48,6 +48,14 @@ def _top_blocks(fragment):
                     break
 
 
+def _all_elements(node):
+    """Every element under the node, nested blocks and columns included."""
+    for child in node.children:
+        if isinstance(child, pycrdt.XmlElement):
+            yield child
+            yield from _all_elements(child)
+
+
 def _is_empty(element):
     """A block with no text and nothing else to show (an empty paragraph)."""
     return (
@@ -71,12 +79,12 @@ def cover(fragment):
     join button, else of an image among its first blocks; (None, "") if none.
     The same choice as the sign-up page's picture (features/page-signups).
     """
-    blocks = list(_top_blocks(fragment))
-    for block in blocks:
+    for block in _all_elements(fragment):
         if block.tag == "joinButton":
             url = _safe_image_url(block.attributes.get("picture"))
             if url:
                 return url, ""
+    blocks = list(_top_blocks(fragment))
     shown = [block for block in blocks if not _is_empty(block)][:COVER_BLOCKS]
     for block in shown:
         if block.tag == "image":

@@ -1,6 +1,5 @@
 import { Fragment, type Node } from '@tiptap/pm/model';
 import type { EditorState, Transaction } from '@tiptap/pm/state';
-import { AddMarkStep, RemoveMarkStep } from '@tiptap/pm/transform';
 
 import type { Audience, BlockVisibility } from './visibility';
 
@@ -190,12 +189,12 @@ const blocksAmong = (doc: Node, ids: Set<string>) => {
 
 /**
  * Collaborators: whether a change made while editing the view of one
- * audience reaches across the edge of a block that view does not show: a
- * selection running over it (deleted, replaced or formatted), a block joined to it (Delete, Backspace), a
- * block holding it removed. Such a change is not made: what a view hides is
- * edited from the views showing it. A change within a hidden block alone
- * (the app replacing an upload with its file) goes through, as do changes
- * from others and undoing one's own.
+ * audience changes or removes a block that view does not show: by a
+ * selection running over it (deleted, replaced or formatted), a block joined
+ * to it (Delete, Backspace), a block holding it removed, Find and Replace...
+ * Such a change is not made: what a view hides is edited from the views
+ * showing it. Changes from others, undoing one's own, and those the app marks
+ * as its own (APP_CHANGE: an upload becoming its file) go through.
  */
 export const touchesHiddenBlocks = (
   tr: Transaction,
@@ -209,30 +208,10 @@ export const touchesHiddenBlocks = (
   ) {
     return false;
   }
-  const hidden = [...blocksAmong(tr.before, hiddenIds).values()];
-  if (!hidden.length) {
-    return false;
-  }
-  return tr.steps.some((step, index) => {
-    const before = tr.mapping.slice(0, index);
-    // what a step replaces; a step formatting text (its map is empty)
-    // formats a range, cut into one step per piece of text
-    const ranges: [number, number, boolean][] = [];
-    step.getMap().forEach((start, end) => ranges.push([start, end, false]));
-    if (step instanceof AddMarkStep || step instanceof RemoveMarkStep) {
-      ranges.push([step.from, step.to, true]);
-    }
-    return ranges.some(([start, end, isFormatting]) =>
-      hidden.some((block) => {
-        const blockFrom = before.map(block.from, 1);
-        const blockTo = before.map(block.to, -1);
-        const overlaps = start < blockTo && end > blockFrom;
-        // formatting reaches hidden text only through a selection over it;
-        // a replacement, from outside a hidden block
-        return overlaps && (isFormatting || start < blockFrom || end > blockTo);
-      }),
-    );
-  });
+  const after = blocksAmong(tr.doc, hiddenIds);
+  return [...blocksAmong(tr.before, hiddenIds)].some(
+    ([id, block]) => !after.get(id)?.node.eq(block.node),
+  );
 };
 
 /** Whether the selection runs across blocks hidden from the view edited. */

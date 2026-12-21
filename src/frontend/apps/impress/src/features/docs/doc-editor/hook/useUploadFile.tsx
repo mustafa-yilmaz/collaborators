@@ -12,6 +12,7 @@ import { formatFileSize } from '@/utils';
 import { isSafeUrl } from '@/utils/url';
 
 import { useCreateDocAttachment } from '../api';
+import { APP_CHANGE } from '../components/BlockVisibility/newBlocks';
 import { ANALYZE_URL } from '../conf';
 import { DocsBlockNoteEditor } from '../types';
 
@@ -143,24 +144,28 @@ export const useUploadStatus = (editor: DocsBlockNoteEditor) => {
       try {
         const information = t('Analyzing the file');
 
-        editor.replaceBlocks(
-          [block.id],
-          [
-            {
-              type: 'uploadLoader',
-              props: {
-                information,
-                type: 'loading',
-                blockUploadName,
-                blockUploadType,
-                blockUploadUrl,
-                blockUploadShowPreview,
-                blockUploadCaption,
-                blockUploadTextAlignment,
+        // a change of the app's, not the person's: made in any view
+        editor.transact((tr) => {
+          tr.setMeta(APP_CHANGE, true);
+          editor.replaceBlocks(
+            [block.id],
+            [
+              {
+                type: 'uploadLoader',
+                props: {
+                  information,
+                  type: 'loading',
+                  blockUploadName,
+                  blockUploadType,
+                  blockUploadUrl,
+                  blockUploadShowPreview,
+                  blockUploadCaption,
+                  blockUploadTextAlignment,
+                },
               },
-            },
-          ],
-        );
+            ],
+          );
+        });
 
         // Only the user who uploaded the file hears it, not the collaborators
         // nor a page reload.

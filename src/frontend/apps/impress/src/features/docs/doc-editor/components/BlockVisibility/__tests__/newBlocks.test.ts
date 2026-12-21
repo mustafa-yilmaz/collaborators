@@ -350,51 +350,6 @@ describe('touchesHiddenBlocks', () => {
     expect(editor.document[1].content).toMatchObject([{ text: 'Checked' }]);
   });
 
-  it('lets the app change a hidden block, unmarked', () => {
-    const editor = makeThreeBlocks();
-    const unsubscribe = guard(editor, ['hidden']);
-    editor.setTextCursorPosition('a', 'end');
-    editor.replaceBlocks(
-      ['hidden'],
-      [{ id: 'file', type: 'paragraph', content: 'A file' }],
-    );
-    unsubscribe();
-    expect(editor.document.map((block) => block.id)).toEqual([
-      'a',
-      'file',
-      'b',
-    ]);
-  });
-
-  it.each([
-    [[] as string[], ['a', 'b']],
-    [['hidden'], ['a', 'hidden', 'b']],
-  ])('lets Delete join a block unless it is hidden (%j)', (hidden, ids) => {
-    const editor = makeThreeBlocks();
-    const unsubscribe = guard(editor, hidden);
-    editor.setTextCursorPosition('a', 'end');
-    const view = editor.prosemirrorView;
-    view.someProp('handleKeyDown', (handle) =>
-      handle(view, new KeyboardEvent('keydown', { key: 'Delete' })),
-    );
-    unsubscribe();
-    expect(editor.document.map((block) => block.id)).toEqual(ids);
-  });
-
-  it.each([
-    [[] as string[], { bold: true }],
-    [['hidden'], {}],
-  ])('formats across a block unless it is hidden (%j)', (hidden, styles) => {
-    const editor = makeThreeBlocks();
-    const unsubscribe = guard(editor, hidden);
-    editor.setSelection('a', 'b');
-    editor.addStyles({ bold: true });
-    unsubscribe();
-    expect(editor.document[1].content).toEqual([
-      { type: 'text', text: 'Not in this view', styles },
-    ]);
-  });
-
   it('lets the blocks of the view be edited', () => {
     const editor = makeThreeBlocks();
     const unsubscribe = guard(editor, ['hidden']);

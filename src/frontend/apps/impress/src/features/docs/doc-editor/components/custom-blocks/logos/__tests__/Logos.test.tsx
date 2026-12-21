@@ -109,7 +109,9 @@ describe('the logos of a block', () => {
   test('rotate through every logo, never twice on screen', () => {
     expect(slotsFor(360, 'medium', 10)).toBe(2);
     expect(slotsFor(2000, 'medium', 10)).toBe(6);
-    expect(slotsFor(2000, 'medium', 3)).toBe(3);
+    // always one logo waiting, so that a few logos still rotate
+    expect(slotsFor(2000, 'medium', 3)).toBe(2);
+    expect(slotsFor(2000, 'medium', 2)).toBe(1);
     let rotation = startRotation(3);
     const seen = new Set(rotation.shown);
     for (let i = 0; i < 12; i++) {

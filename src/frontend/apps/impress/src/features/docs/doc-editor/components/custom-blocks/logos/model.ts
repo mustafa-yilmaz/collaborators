@@ -149,11 +149,15 @@ export const moveLogo = (logos: Logo[], index: number, by: number) => {
 export const copiesToFill = (visibleWidth: number, rowWidth: number) =>
   rowWidth > 0 ? Math.max(2, Math.ceil(visibleWidth / rowWidth) + 1) : 2;
 
-/** How many spots the rotating grid has at a width: 2 on a phone, up to 6. */
+/**
+ * How many spots the rotating grid has at a width: 2 on a phone, up to 6,
+ * and always one fewer than the logos, so that one is waiting to come in
+ * and the grid keeps changing even with a few logos.
+ */
 export const slotsFor = (width: number, size: LogoSize, count: number) => {
   const spot = SIZE_PX[size].wide * 3;
   const fit = width > 0 ? Math.floor(width / spot) : 4;
-  return Math.max(1, Math.min(count, Math.max(2, Math.min(6, fit))));
+  return Math.max(1, Math.min(count - 1, Math.max(2, Math.min(6, fit))));
 };
 
 export interface Rotation {

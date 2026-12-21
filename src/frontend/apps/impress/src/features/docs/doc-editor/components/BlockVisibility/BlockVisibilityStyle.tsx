@@ -7,6 +7,7 @@ import { useAuth } from '@/features/auth';
 import { useHeadingStore } from '../../stores/useHeadingStore';
 
 import {
+  Audience,
   badgesCss,
   hiddenBlocksCss,
   otherAudience,
@@ -17,6 +18,8 @@ interface BlockVisibilityStyleProps {
   ydoc: Y.Doc;
   /** Editing: every block, the ones kept for one audience marked. */
   isEditing: boolean;
+  /** Editing the view of one audience: only the blocks it sees. */
+  editingAudience?: Audience;
 }
 
 /**
@@ -30,6 +33,7 @@ interface BlockVisibilityStyleProps {
 export const BlockVisibilityStyle = ({
   ydoc,
   isEditing,
+  editingAudience,
 }: BlockVisibilityStyleProps) => {
   const { t } = useTranslation();
   const { authenticated } = useAuth();
@@ -38,11 +42,13 @@ export const BlockVisibilityStyle = ({
   // the headings of hidden blocks leave the table of contents too
   const setHiddenBlockIds = useHeadingStore((state) => state.setHiddenBlockIds);
   useEffect(() => {
-    if (isEditing) {
+    if (isEditing && !editingAudience) {
       setHiddenBlockIds([]);
       return;
     }
-    const hidden = otherAudience(authenticated ? 'signed-in' : 'public');
+    const hidden = otherAudience(
+      editingAudience ?? (authenticated ? 'signed-in' : 'public'),
+    );
     setHiddenBlockIds(
       Object.entries(visibilities)
         .filter(([, value]) => value === hidden)
@@ -50,23 +56,36 @@ export const BlockVisibilityStyle = ({
         .sort(),
     );
     return () => setHiddenBlockIds([]);
-  }, [authenticated, isEditing, setHiddenBlockIds, visibilities]);
+  }, [
+    authenticated,
+    editingAudience,
+    isEditing,
+    setHiddenBlockIds,
+    visibilities,
+  ]);
 
   const css = useMemo(
     () =>
       isEditing
-        ? badgesCss(visibilities, {
-            public: t('Public link only', {
-              description:
-                'Badge of a block shown only to people opening the public link',
+        ? [
+            editingAudience
+              ? hiddenBlocksCss(visibilities, editingAudience)
+              : '',
+            badgesCss(visibilities, {
+              public: t('Public link only', {
+                description:
+                  'Badge of a block shown only to people opening the public link',
+              }),
+              'signed-in': t('Signed-in only', {
+                description:
+                  'Badge of a block shown only to people who are signed in',
+              }),
             }),
-            'signed-in': t('Signed-in only', {
-              description:
-                'Badge of a block shown only to people who are signed in',
-            }),
-          })
+          ]
+            .filter(Boolean)
+            .join('\n')
         : hiddenBlocksCss(visibilities, authenticated ? 'signed-in' : 'public'),
-    [authenticated, isEditing, t, visibilities],
+    [authenticated, editingAudience, isEditing, t, visibilities],
   );
 
   if (!css) {

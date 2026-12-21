@@ -4,3 +4,5 @@ export * from './useVisibleContentStore';
 export * from './VisibilityPreviewBanner';
 export * from './VisibleContentReader';
 export * from './visibility';
+export * from './EditingView';
+export * from './newBlocks';

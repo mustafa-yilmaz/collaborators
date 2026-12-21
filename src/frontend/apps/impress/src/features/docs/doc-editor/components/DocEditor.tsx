@@ -23,8 +23,10 @@ import { useCollaboration } from '../hook/useCollaboration';
 import { BlockNoteEditor, BlockNoteReader } from './BlockNoteEditor';
 import {
   BlockVisibilityStyle,
+  EditingViewSwitch,
   VisibilityPreviewBanner,
   VisibleContentReader,
+  useEditingAudience,
   usePreviewAudience,
 } from './BlockVisibility';
 
@@ -166,6 +168,7 @@ export const DocCoreEditor = ({ doc, readOnly }: DocCoreEditorProps) => {
   const showContent = !!(isProviderReady && provider?.roomname === doc.id);
   const { skeletonVisible, isFadingOut } = useSkeletonFadeOut(showContent);
   const previewAudience = usePreviewAudience(doc.id);
+  const editingAudience = useEditingAudience(doc.id);
 
   // Collaborators: the page as one audience sees it
   if (previewAudience) {
@@ -207,7 +210,12 @@ export const DocCoreEditor = ({ doc, readOnly }: DocCoreEditorProps) => {
 
   return (
     <>
-      <BlockVisibilityStyle ydoc={provider.doc} isEditing />
+      <EditingViewSwitch doc={doc} ydoc={provider.doc} />
+      <BlockVisibilityStyle
+        ydoc={provider.doc}
+        isEditing
+        editingAudience={editingAudience}
+      />
       <BlockNoteEditor doc={doc} provider={provider} />
     </>
   );

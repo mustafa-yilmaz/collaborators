@@ -42,3 +42,25 @@ export const usePreviewAudience = (docId?: string) =>
   useVisibilityPreviewStore((state) =>
     docId && state.docId === docId ? state.audience : undefined,
   );
+
+/**
+ * Collaborators: the editing view of a page: all its blocks (the default), or
+ * only what one audience sees, where the blocks added are for it alone.
+ */
+interface EditingViewState {
+  docId?: string;
+  audience?: Audience;
+  setEditingView: (docId: string, audience?: Audience) => void;
+}
+
+export const useEditingViewStore = create<EditingViewState>((set) => ({
+  docId: undefined,
+  audience: undefined,
+  setEditingView: (docId, audience) => set({ docId, audience }),
+}));
+
+/** The audience whose view of a page is being edited, if one is. */
+export const useEditingAudience = (docId?: string) =>
+  useEditingViewStore((state) =>
+    docId && state.docId === docId ? state.audience : undefined,
+  );

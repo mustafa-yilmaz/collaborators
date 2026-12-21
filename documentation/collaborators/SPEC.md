@@ -283,6 +283,7 @@ See **section 3**: it is the largest single piece of work.
   - Not covered: the files of an image, PDF or presentation block kept for signed-in people stay reachable by their (unguessable) address to whoever already has it.
 - *Public link only* blocks are public anyway: the browser hides them from signed-in readers of the live page.
 - **Preview** (a page's "…" menu, for its editors): *Preview the public link view* shows the very copy readers who are not signed in get; the banner switches to the signed-in view, or exits.
+- **Editing views** (added 2026-12-21, Mustafa's ask): on pages with a public link, or with blocks kept for one audience, a switch above the page being edited: *All blocks* (the default), *Public link view*, *Signed-in view*. A view shows the blocks for everyone and those for its audience only, and its table of contents and downloads follow it. Blocks added in a view (typed, pasted, dropped or from the slash menu) are for its audience only; text split from a block keeps that block's visibility. Undoing and others' edits change nothing.
 
 
 ---

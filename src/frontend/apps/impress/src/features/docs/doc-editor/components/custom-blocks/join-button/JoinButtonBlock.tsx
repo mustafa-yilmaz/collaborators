@@ -19,6 +19,8 @@ import { useResponsiveStore } from '@/stores';
 import { DocsBlockNoteEditor } from '../../../types';
 import { usePreviewAudience } from '../../BlockVisibility/useVisibleContentStore';
 
+import { JoinPicturePicker } from './JoinPicturePicker';
+
 export const JOIN_BUTTON_ALIGNMENTS = ['left', 'center', 'right'] as const;
 export type JoinButtonAlignment = (typeof JOIN_BUTTON_ALIGNMENTS)[number];
 
@@ -130,10 +132,14 @@ const JoinButtonReader = ({
 interface JoinButtonViewProps {
   label: string;
   alignment: JoinButtonAlignment;
+  /** of the sign-up page; empty: the image at the top of the page */
+  picture?: string;
   editable: boolean;
+  upload?: (file: File) => Promise<unknown>;
   onChange: (props: {
     label?: string;
     alignment?: JoinButtonAlignment;
+    picture?: string;
   }) => void;
 }
 
@@ -147,7 +153,9 @@ interface JoinButtonViewProps {
 export const JoinButtonView = ({
   label,
   alignment,
+  picture = '',
   editable,
+  upload,
   onChange,
 }: JoinButtonViewProps) => {
   const { t } = useTranslation();
@@ -268,6 +276,11 @@ export const JoinButtonView = ({
           ))}
         </Box>
       </Box>
+      <JoinPicturePicker
+        picture={picture}
+        upload={upload}
+        onChange={(value) => onChange({ picture: value })}
+      />
       <Text $size="xs" $variation="secondary">
         {isPublic
           ? t(
@@ -294,6 +307,9 @@ export const JoinButtonBlock = createReactBlockSpec(
       // empty: the default text, in the reader's language
       label: { default: '' as const },
       alignment: { default: 'center' as const, values: JOIN_BUTTON_ALIGNMENTS },
+      // the picture of the sign-up page; empty: the image at the top of the
+      // page (see features/page-signups/picture.ts)
+      picture: { default: '' as const },
     },
   },
   {
@@ -307,7 +323,13 @@ export const JoinButtonBlock = createReactBlockSpec(
         <JoinButtonView
           label={block.props.label}
           alignment={block.props.alignment}
+          picture={block.props.picture}
           editable={editor.isEditable}
+          upload={
+            editor.uploadFile
+              ? (file: File) => Promise.resolve(editor.uploadFile?.(file))
+              : undefined
+          }
           onChange={(props) => editor.updateBlock(block, { props })}
         />
       </Box>

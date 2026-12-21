@@ -197,10 +197,31 @@ describe('the join button block', () => {
     expect(
       screen.getByText(/Shown only to people reading this page/),
     ).toBeInTheDocument();
-    fireEvent.change(screen.getByRole('textbox'), {
-      target: { value: 'Join us' },
-    });
+    fireEvent.change(
+      screen.getByRole('textbox', { name: 'Text of the button' }),
+      { target: { value: 'Join us' } },
+    );
     expect(onChange).toHaveBeenCalledWith({ label: 'Join us' });
+  });
+
+  test('editors set the picture of the sign-up page by its address', async () => {
+    fetchMock.get(`${API}/users/me/`, 401);
+    setDoc(LinkReach.PUBLIC);
+    const onChange = vi.fn();
+
+    view(true, onChange);
+
+    expect(
+      await screen.findByText('The image at the top of the page'),
+    ).toBeInTheDocument();
+    fireEvent.change(
+      screen.getByRole('textbox', { name: 'Address of the picture' }),
+      { target: { value: 'example.org/welcome.jpg' } },
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Use' }));
+    expect(onChange).toHaveBeenCalledWith({
+      picture: 'https://example.org/welcome.jpg',
+    });
   });
 
   test('exports leave it out', () => {

@@ -6,6 +6,7 @@ import { Icon } from '@/components';
 import { GroupHoverCard } from '@/features/people/GroupHoverCard';
 import { PersonHoverCard } from '@/features/people/PersonHoverCard';
 
+import { LinkLogo } from './LinkLogo';
 import { PersonPicker } from './PersonPicker';
 import { Popover } from './Popover';
 import { RichCellEditor } from './RichCellEditor';
@@ -356,6 +357,7 @@ const RichContent = ({ runs }: { runs: RichRun[] }) => {
                   className="loop-table__link"
                   onClick={(event) => event.stopPropagation()}
                 >
+                  <LinkLogo href={piece.href} />
                   {piece.text}
                 </a>
               ) : (
@@ -413,6 +415,7 @@ const RichContent = ({ runs }: { runs: RichRun[] }) => {
               style={style}
               onClick={(event) => event.stopPropagation()}
             >
+              <LinkLogo href={href} />
               {parts}
             </a>
           );

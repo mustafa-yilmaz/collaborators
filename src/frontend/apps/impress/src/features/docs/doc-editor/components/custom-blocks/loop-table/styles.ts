@@ -398,6 +398,12 @@ export const LoopTableStyle = createGlobalStyle`
     color: var(--c--globals--colors--brand-600, #3e5de7);
     text-decoration: underline;
   }
+  .loop-table__link-logo {
+    display: inline-block;
+    margin-right: 4px;
+    line-height: 0;
+    vertical-align: -2px;
+  }
   .loop-table__inline-image {
     display: inline-block;
     max-width: 100%;

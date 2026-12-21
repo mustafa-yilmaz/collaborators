@@ -77,6 +77,32 @@ export const safeLink = (href: string) => {
   return null;
 };
 
+/** The sites whose mark is shown before their links. */
+export type LinkSite = 'linkedin' | 'linktree';
+
+const LINK_SITES: Record<string, LinkSite> = {
+  'linkedin.com': 'linkedin',
+  'lnkd.in': 'linkedin',
+  'linktr.ee': 'linktree',
+};
+
+/** The known site a web address belongs to, by its host only. */
+export const linkSite = (href: string): LinkSite | null => {
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return null;
+  }
+  if (!/^https?:$/.test(url.protocol)) {
+    return null;
+  }
+  const domain = Object.keys(LINK_SITES).find(
+    (name) => url.hostname === name || url.hostname.endsWith(`.${name}`),
+  );
+  return domain ? LINK_SITES[domain] : null;
+};
+
 /** The known marks of a Yjs attribute set, without empty ones. */
 export const cleanMarks = (
   attributes?: Record<string, unknown> | null,

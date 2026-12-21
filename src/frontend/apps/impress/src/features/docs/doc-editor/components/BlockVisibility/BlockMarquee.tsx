@@ -280,8 +280,10 @@ export const BlockMarquee = ({
             $padding="4xs"
             $css={css`
               position: fixed;
-              left: min(${barAt.x}px, calc(100vw - 30rem));
-              top: min(${barAt.y + 12}px, calc(100vh - 3rem));
+              left: max(8px, min(${barAt.x}px, calc(100vw - 30rem)));
+              max-width: calc(100vw - 16px);
+              flex-wrap: wrap;
+              top: max(8px, min(${barAt.y + 12}px, calc(100vh - 6rem)));
               z-index: 1000;
               background: var(
                 --c--contextuals--background--surface--primary,

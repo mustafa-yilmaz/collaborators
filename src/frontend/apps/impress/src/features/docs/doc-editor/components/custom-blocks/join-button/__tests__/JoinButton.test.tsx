@@ -1,0 +1,146 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import fetchMock from 'fetch-mock';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+import { Doc, LinkReach } from '@/docs/doc-management/types';
+import { useDocStore } from '@/features/docs/doc-management/stores/useDocStore';
+import { AppWrapper } from '@/tests/utils';
+
+import { useVisibilityPreviewStore } from '../../../BlockVisibility/useVisibleContentStore';
+import { JoinButtonView } from '../JoinButtonBlock';
+import { withJoinButtonMapping, withoutJoinButtons } from '../export';
+
+const API = 'http://test.jest/api/v1.0';
+
+vi.mock('next/router', async () => ({
+  ...(await vi.importActual('next/router')),
+  useRouter: () => ({ pathname: '/page/p-1', query: {}, replace: vi.fn() }),
+}));
+
+const setDoc = (reach: LinkReach) =>
+  useDocStore.setState({
+    currentDoc: { id: 'p-1', computed_link_reach: reach } as Doc,
+  });
+
+const view = (editable = false, onChange = vi.fn()) =>
+  render(
+    <JoinButtonView
+      label=""
+      alignment="center"
+      editable={editable}
+      onChange={onChange}
+    />,
+    { wrapper: AppWrapper },
+  );
+
+describe('the join button block', () => {
+  beforeEach(() => {
+    fetchMock.hardReset();
+    fetchMock.mockGlobal();
+    fetchMock.get(`${API}/config/`, {});
+    useVisibilityPreviewStore.getState().stopPreview();
+  });
+
+  test('on the public link, signed out: leads to the join screen', async () => {
+    fetchMock.get(`${API}/users/me/`, 401);
+    setDoc(LinkReach.PUBLIC);
+
+    view();
+
+    const button = await screen.findByTestId('join-button');
+    expect(button).toHaveTextContent('Sign up or sign in to join');
+    expect(button.closest('a')).toHaveAttribute('href', '/join-page/?page=p-1');
+  });
+
+  test('signed in, readers see nothing', async () => {
+    fetchMock.get(`${API}/users/me/`, {
+      id: 'u-1',
+      email: 'me@example.com',
+      full_name: 'Me',
+      registration_status: 'approved',
+    });
+    setDoc(LinkReach.PUBLIC);
+
+    view();
+
+    await waitFor(() =>
+      expect(fetchMock.callHistory.called(`${API}/users/me/`)).toBe(true),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByTestId('join-button')).not.toBeInTheDocument();
+  });
+
+  test('a page that is not public shows nothing to readers', async () => {
+    fetchMock.get(`${API}/users/me/`, 401);
+    setDoc(LinkReach.RESTRICTED);
+
+    view();
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByTestId('join-button')).not.toBeInTheDocument();
+  });
+
+  test('previewed as the public link, signed in: shown', async () => {
+    fetchMock.get(`${API}/users/me/`, {
+      id: 'u-1',
+      email: 'me@example.com',
+      full_name: 'Me',
+      registration_status: 'approved',
+    });
+    setDoc(LinkReach.PUBLIC);
+    useVisibilityPreviewStore.getState().startPreview('p-1', 'public');
+
+    view();
+
+    expect(await screen.findByTestId('join-button')).toBeInTheDocument();
+  });
+
+  test('editors see it, set its text, and are told who sees it', async () => {
+    fetchMock.get(`${API}/users/me/`, 401);
+    setDoc(LinkReach.PUBLIC);
+    const onChange = vi.fn();
+
+    view(true, onChange);
+
+    expect(await screen.findByTestId('join-button')).toBeDisabled();
+    expect(
+      screen.getByText(/Shown only to people reading this page/),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'Join us' },
+    });
+    expect(onChange).toHaveBeenCalledWith({ label: 'Join us' });
+  });
+
+  test('exports leave it out', () => {
+    const paragraph = vi.fn(() => 'paragraph');
+    const mappings = withJoinButtonMapping<{
+      blockMapping: { paragraph: typeof paragraph; joinButton: unknown };
+    }>({ blockMapping: { paragraph } });
+
+    (mappings.blockMapping.joinButton as (block: { id: string }) => unknown)({
+      id: 'b-1',
+    });
+
+    expect(paragraph).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'b-1', type: 'paragraph', content: [] }),
+    );
+  });
+
+  test('leaves join buttons out of the HTML and Markdown exports', () => {
+    const blocks = [
+      { id: 'a', type: 'paragraph', children: [] },
+      { id: 'b', type: 'joinButton', children: [] },
+      {
+        id: 'c',
+        type: 'paragraph',
+        children: [{ id: 'd', type: 'joinButton', children: [] }],
+      },
+    ];
+
+    expect(withoutJoinButtons(blocks)).toEqual([
+      { id: 'a', type: 'paragraph', children: [] },
+      { id: 'c', type: 'paragraph', children: [] },
+    ]);
+  });
+});

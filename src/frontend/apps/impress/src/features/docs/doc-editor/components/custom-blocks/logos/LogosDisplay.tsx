@@ -164,36 +164,46 @@ const ScrollingStrip = ({
   grayscale,
   reverse = false,
   hidden = false,
+  roundGap = false,
 }: Omit<LogosDisplayProps, 'display'> & {
   reverse?: boolean;
   /** A strip of logos already read out in another one */
   hidden?: boolean;
+  /** An empty stretch, two logos wide, between the last logo and the first */
+  roundGap?: boolean;
 }) => {
   const viewport = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLDivElement>(null);
-  const [widths, setWidths] = useState({ visible: 0, row: 0 });
+  const [widths, setWidths] = useState({ visible: 0, row: 0, logo: 0 });
 
   useEffect(() => {
     if (typeof ResizeObserver === 'undefined') {
       return;
     }
-    const measure = () =>
+    const measure = () => {
+      const items = Array.from(row.current?.children ?? []) as HTMLElement[];
+      const logosWidth = items.reduce((sum, item) => sum + item.offsetWidth, 0);
       setWidths({
         visible: viewport.current?.clientWidth ?? 0,
         row: row.current?.scrollWidth ?? 0,
+        logo: items.length ? logosWidth / items.length : 0,
       });
+    };
     const observer = new ResizeObserver(measure);
     if (viewport.current) {
       observer.observe(viewport.current);
     }
     if (row.current) {
-      observer.observe(row.current);
+      // the border box, so that a new gap after the last logo (padding)
+      // measures the row again and the strip slides by its whole width
+      observer.observe(row.current, { box: 'border-box' });
     }
     measure();
     return () => observer.disconnect();
   }, [logos]);
 
   const gap = gapCss(size);
+  const spacer = roundGap ? Math.round(2 * widths.logo) : 0;
   const copies = copiesToFill(widths.visible, widths.row);
   const duration = widths.row > 0 ? widths.row / SPEED_PX[speed] : 0;
 
@@ -207,7 +217,7 @@ const ScrollingStrip = ({
       $css={css`
         flex: 0 0 auto;
         gap: ${gap};
-        padding-right: ${gap};
+        padding-right: calc(${gap} + ${spacer}px);
       `}
     >
       {logos.map((logo, index) => (
@@ -478,7 +488,8 @@ const Coverflow = ({
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: calc(${cardHeight} * 0.15);
+          /* a little room between the logo and the card's border */
+          padding: calc(${cardHeight} * 0.2) calc(${cardHeight} * 0.27);
           box-sizing: border-box;
           border-radius: 8px;
           background: var(--c--contextuals--background--surface--primary, #fff);
@@ -552,6 +563,7 @@ export const LogosDisplay = ({
         $css={groupCss}
       >
         <ScrollingStrip
+          roundGap
           logos={logos}
           speed={speed}
           size={size}

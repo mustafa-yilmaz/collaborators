@@ -8,10 +8,12 @@ and this project adheres to
 
 ### Added
 
+- ✨(frontend) a join button block replaces the fixed button of public links
 - ✨(collaborators) sign up and ask to join a page from its public link
 - ✨(frontend) a logos block: logos scrolling slowly, or standing in rows
 - ✨(frontend) logos also in two opposite rows, or rotating in place
 - ✨(frontend) logos also as a coverflow one swipes through
+- 🐛(frontend) logos: grey turned off again, room in cards, a gap between rounds
 - ✨(collaborators) each block shown to everyone, the public link or signed-in
 - ✨(frontend) edit the public link view or the signed-in view of a page apart
 - ✨(frontend) preview a page as its public link and signed-in readers see it

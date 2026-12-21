@@ -7,6 +7,7 @@ import {
 
 import { CalloutBlock } from './Callout';
 import { InterlinkingLinkInline } from './InterlinkingLinkInline';
+import { JoinButtonBlock } from './JoinButton';
 import { LogosBlock } from './Logos';
 import { LoopTableBlock } from './LoopTable';
 import { MentionInline } from './Mention';
@@ -21,6 +22,7 @@ export const docsBlockNoteSchema = withPageBreak(
     blockSpecs: {
       ...defaultBlockSpecs,
       callout: CalloutBlock(),
+      joinButton: JoinButtonBlock(),
       logos: LogosBlock(),
       loopTable: LoopTableBlock(),
       pdf: PdfBlock(),

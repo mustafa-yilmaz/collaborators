@@ -82,7 +82,7 @@ describe('visibilitiesOfNewBlocks', () => {
     expect(chosen).toEqual({ [added.id]: 'public' });
   });
 
-  it('gives inserted blocks to the view, not what they hold', () => {
+  it('gives inserted blocks to the view, with what they hold', () => {
     const editor = makeEditor();
     const chosen = chosenAfter(editor, () => {
       editor.insertBlocks(
@@ -98,7 +98,7 @@ describe('visibilitiesOfNewBlocks', () => {
         'after',
       );
     });
-    expect(chosen).toEqual({ list: 'public' });
+    expect(chosen).toEqual({ list: 'public', child: 'public' });
   });
 
   it('keeps the visibility of text split from a block', () => {
@@ -197,6 +197,17 @@ describe('visibilitiesOfNewBlocks', () => {
     const holder = editor.document[texts.indexOf('Two world')];
     expect(holder.id).not.toBe('shared');
     expect(chosen[holder.id]).toBe('everyone');
+  });
+
+  it('keeps the visibility of a block replaced, as by Markdown', () => {
+    const editor = makeEditor();
+    const chosen = chosenAfter(editor, () => {
+      editor.replaceBlocks(
+        ['shared'],
+        [{ id: 'heading', type: 'heading', content: 'Shared heading' }],
+      );
+    });
+    expect(chosen).toEqual({ heading: 'everyone' });
   });
 
   it('keeps the visibility of a mention split from a block', () => {

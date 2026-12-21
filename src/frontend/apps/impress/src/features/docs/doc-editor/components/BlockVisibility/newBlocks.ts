@@ -86,8 +86,11 @@ const descendantIds = (block: ChangedBlock, ids = new Set<string>()) => {
  *
  * Splitting a block in two is not adding one: the block the end of its text
  * moves to keeps the visibility of the block it comes from (all of its text,
- * if split at its very start), also when what is pasted lands in between. The visibility of blocks already there never
- * changes, so undoing an edit gives back what it was.
+ * if split at its very start), also when what is pasted lands in between.
+ * Nor is replacing a block (converting its Markdown, pasting over it): what
+ * replaces it keeps its visibility. What added blocks hold is for the same
+ * audience, so it stays so when moved out of them. The visibility of blocks
+ * already there never changes, so undoing an edit gives back what it was.
  */
 export const visibilitiesOfNewBlocks = (
   changes: BlockChange[],
@@ -102,9 +105,10 @@ export const visibilitiesOfNewBlocks = (
     return {};
   }
 
-  // a block added with what it holds: only the outermost one is chosen for
+  // a block added with what it holds
   const nested = new Set<string>();
   inserted.forEach((change) => descendantIds(change.block, nested));
+  const replaced = own.find((change) => change.type === 'delete');
 
   // a block split in two (Enter, or pasting several blocks into it): the
   // text after the split ends the last block added
@@ -118,8 +122,12 @@ export const visibilitiesOfNewBlocks = (
 
   const result: Record<string, BlockVisibility> = {};
   const outermost = inserted.filter(({ block }) => !nested.has(block.id));
+  const added = replaced ? visibilityOf(replaced.block.id) : audience;
   outermost.forEach(({ block }) => {
-    result[block.id] = audience;
+    result[block.id] = added;
+    descendantIds(block).forEach((id) => {
+      result[id] = added;
+    });
   });
   splits.forEach(({ blockId, moved }) => {
     // the block ending with most of it, the last one if several do

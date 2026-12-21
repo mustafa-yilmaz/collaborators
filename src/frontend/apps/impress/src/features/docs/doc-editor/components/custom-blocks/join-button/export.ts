@@ -37,3 +37,21 @@ export const withJoinButtonMapping = <
     },
   } as unknown as M;
 };
+
+/**
+ * The blocks without join buttons, at any depth: the HTML and Markdown
+ * exports render blocks with the editor, which would show the button's
+ * editing controls.
+ */
+export const withoutJoinButtons = <
+  T extends { type?: unknown; children?: T[] },
+>(
+  blocks: T[],
+): T[] =>
+  blocks
+    .filter((block) => block.type !== 'joinButton')
+    .map((block) =>
+      block.children?.length
+        ? { ...block, children: withoutJoinButtons(block.children) }
+        : block,
+    );

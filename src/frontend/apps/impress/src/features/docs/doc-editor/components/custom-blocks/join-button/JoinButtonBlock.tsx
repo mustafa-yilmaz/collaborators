@@ -205,6 +205,8 @@ export const JoinButtonBlock = createReactBlockSpec(
         />
       </Box>
     ),
+    // copied or exported HTML: nothing, as for people signed in
+    toExternalHTML: () => <div />,
   },
 );
 

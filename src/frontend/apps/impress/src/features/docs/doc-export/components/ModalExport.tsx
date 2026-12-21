@@ -15,6 +15,7 @@ import { css } from 'styled-components';
 import { Box, ButtonCloseModal, Text } from '@/components';
 import { useMediaUrl } from '@/core';
 import { visibleBlocks } from '@/docs/doc-editor/components/BlockVisibility/visibility';
+import { withoutJoinButtons } from '@/docs/doc-editor/components/custom-blocks/join-button/export';
 import { useEditorStore } from '@/docs/doc-editor/stores/useEditorStore';
 import { type Doc, useTrans } from '@/docs/doc-management';
 import { useToast } from '@/hooks';
@@ -122,7 +123,9 @@ export const ModalExport = ({ onClose, doc }: ModalExportProps) => {
       if (!blobExport && format === 'markdown') {
         const zip = new JSZip();
         // Collaborators: what the reader sees (see BlockVisibility)
-        const blocks = structuredClone(visibleBlocks(editor.document));
+        const blocks = structuredClone(
+          withoutJoinButtons(visibleBlocks(editor.document)),
+        );
 
         const mediaFileCount = await addMediaFilesToMarkdownZip(
           blocks,
@@ -146,7 +149,7 @@ export const ModalExport = ({ onClose, doc }: ModalExportProps) => {
       if (!blobExport && format === 'html') {
         // Use BlockNote "full HTML" export so that we stay closer to the editor rendering.
         const fullHtml = await editor.blocksToFullHTML(
-          visibleBlocks(editor.document),
+          withoutJoinButtons(visibleBlocks(editor.document)),
         );
 
         // Parse HTML and fetch media so that we can package a fully offline HTML document in a ZIP.

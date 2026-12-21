@@ -8,7 +8,7 @@ import { AppWrapper } from '@/tests/utils';
 
 import { useVisibilityPreviewStore } from '../../../BlockVisibility/useVisibleContentStore';
 import { JoinButtonView } from '../JoinButtonBlock';
-import { withJoinButtonMapping } from '../export';
+import { withJoinButtonMapping, withoutJoinButtons } from '../export';
 
 const API = 'http://test.jest/api/v1.0';
 
@@ -125,5 +125,22 @@ describe('the join button block', () => {
     expect(paragraph).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'b-1', type: 'paragraph', content: [] }),
     );
+  });
+
+  test('leaves join buttons out of the HTML and Markdown exports', () => {
+    const blocks = [
+      { id: 'a', type: 'paragraph', children: [] },
+      { id: 'b', type: 'joinButton', children: [] },
+      {
+        id: 'c',
+        type: 'paragraph',
+        children: [{ id: 'd', type: 'joinButton', children: [] }],
+      },
+    ];
+
+    expect(withoutJoinButtons(blocks)).toEqual([
+      { id: 'a', type: 'paragraph', children: [] },
+      { id: 'c', type: 'paragraph', children: [] },
+    ]);
   });
 });

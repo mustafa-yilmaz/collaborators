@@ -10,6 +10,7 @@ and this project adheres to
 - ✨(frontend) the sign-up / sign-in screen sends members straight to the page
 
 - 💄(frontend) contact cards: Linktree before LinkedIn, organisation never bold
+- 💄(frontend) contact cards: each line on one row, tighter cards on phones
 
 ### Added
 

@@ -74,6 +74,34 @@ const ContactCardsStyle = createGlobalStyle`
     gap: 8px;
     min-width: 0;
   }
+  /* every line on one row: what is too long ends with "…" (the whole text
+     is in its tooltip) */
+  .contact-card__name,
+  .contact-card__role,
+  .contact-card .contact-card__organisation,
+  .contact-card__place,
+  .contact-card__way > a,
+  .contact-card__way > span {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+  }
+  /* phones: tighter cards and a slightly smaller text, so that more fits */
+  @media (max-width: 600px) {
+    .contact-cards {
+      gap: 12px;
+    }
+    .contact-card {
+      padding: 14px 16px;
+      font-size: 0.92em;
+    }
+    .contact-card__ways {
+      margin-top: 10px;
+      padding-top: 10px;
+    }
+  }
   .contact-card__brand {
     flex: none;
   }
@@ -147,6 +175,7 @@ const Way = ({
         <a
           href={href}
           aria-label={`${label}: ${text.trim()}`}
+          title={shown(text)}
           {...(external
             ? { target: '_blank', rel: 'noopener noreferrer' }
             : {})}
@@ -154,7 +183,9 @@ const Way = ({
           {shown(text)}
         </a>
       ) : (
-        <span aria-label={`${label}: ${text.trim()}`}>{text.trim()}</span>
+        <span aria-label={`${label}: ${text.trim()}`} title={text.trim()}>
+          {text.trim()}
+        </span>
       )}
     </div>
   );
@@ -173,18 +204,27 @@ export const ContactCard = ({ contact }: { contact: Contact }) => {
   return (
     <div className="contact-card" data-testid="contact-card">
       {contact.name.trim() && (
-        <p className="contact-card__name">{contact.name.trim()}</p>
+        <p className="contact-card__name" title={contact.name.trim()}>
+          {contact.name.trim()}
+        </p>
       )}
       {contact.role.trim() && (
-        <div className="contact-card__role">{contact.role.trim()}</div>
+        <div className="contact-card__role" title={contact.role.trim()}>
+          {contact.role.trim()}
+        </div>
       )}
       {contact.organisation.trim() && (
-        <div className="contact-card__organisation">
+        <div
+          className="contact-card__organisation"
+          title={contact.organisation.trim()}
+        >
           {contact.organisation.trim()}
         </div>
       )}
       {contact.place.trim() && (
-        <div className="contact-card__place">{contact.place.trim()}</div>
+        <div className="contact-card__place" title={contact.place.trim()}>
+          {contact.place.trim()}
+        </div>
       )}
       {ways && (
         <div className="contact-card__ways">

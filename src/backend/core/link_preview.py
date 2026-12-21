@@ -20,6 +20,7 @@ import pycrdt
 
 from core import block_visibility, choices, models
 from core.services.yhub_services import YHubError, YHubService
+from core.utils.yjs import yjs_to_text
 
 FRAGMENT = "document-store"
 SITE_NAME = "Collaborators"
@@ -29,6 +30,7 @@ TEXT_LENGTH = 2000
 CACHE_SECONDS = 300
 # how many of the first blocks may hold the cover image
 COVER_BLOCKS = 3
+UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
 FILE_NAME = re.compile(r".+\.(png|jpe?g|gif|webp|svg|avif|bmp|tiff?)$", re.I)
 
 
@@ -104,13 +106,14 @@ def _shorten(text, length):
 
 
 def find_page(address):
-    """The page at /page/<address>/: by its id or its short address."""
+    """
+    The page at /page/<address>/: by its id (a hyphenated UUID, as the
+    publishing settings reserve them) or else its short address.
+    """
     pages = models.Document.objects.filter(ancestors_deleted_at__isnull=True)
-    try:
-        page_id = uuid.UUID(str(address))
-    except ValueError:
-        return pages.filter(short_address=str(address).lower()).first()
-    return pages.filter(pk=page_id).first()
+    if UUID.fullmatch(str(address)):
+        return pages.filter(pk=uuid.UUID(str(address))).first()
+    return pages.filter(short_address=str(address).lower()).first()
 
 
 def _indexable(document):
@@ -131,12 +134,16 @@ def _content(document):
         update = YHubService().get_ydoc(document)
     except YHubError:
         update = None
-    picture, description = None, ""
+    picture, description, text = None, "", ""
     if update:
+        # the text comes from the same public copy as the cover: the stored
+        # text of the page is refreshed later, after this version
+        public = block_visibility.for_audience(update, block_visibility.PUBLIC)
         doc = pycrdt.Doc()
-        doc.apply_update(block_visibility.for_audience(update, block_visibility.PUBLIC))
+        doc.apply_update(public)
         picture, description = cover(doc.get(FRAGMENT, type=pycrdt.XmlFragment))
-    result = (picture, description, document.text_content or "")
+        text = yjs_to_text(public)
+    result = (picture, description, text)
     cache.set(key, result, CACHE_SECONDS)
     return result
 

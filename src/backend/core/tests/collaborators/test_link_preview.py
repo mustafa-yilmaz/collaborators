@@ -50,15 +50,17 @@ def test_public_page_preview():
     page = factories.DocumentFactory(
         link_reach="public",
         title="2027 Calls <by> ER",
-        text_content="Calls of Europe's Rail. " * 20,
+        text_content="stale text",
         short_address="calls",
     )
     update = page_update(
         [
             ("b1", "paragraph", {}, ""),
             ("b2", "image", {"url": COVER, "name": "Your text.png"}, ""),
-            ("b3", "paragraph", {}, "Calls of Europe's Rail"),
-        ]
+            ("b3", "paragraph", {}, "Calls of Europe's Rail. " * 20),
+            ("b4", "paragraph", {}, "members only"),
+        ],
+        visibility={"b4": "signed-in"},
     )
 
     response = get_preview(page.id, update)
@@ -76,6 +78,9 @@ def test_public_page_preview():
     assert '<meta name="twitter:card" content="summary_large_image">' in html
     assert "<h1>2027 Calls &lt;by&gt; ER</h1>" in html
     assert "Calls of Europe&#x27;s Rail." in html
+    # the text of this version, without what only members see
+    assert "stale text" not in html
+    assert "members only" not in html
     assert f"https://example.org/page/{page.id}/" in html
     assert '<meta name="robots" content="noindex">' in html
 
@@ -125,6 +130,17 @@ def test_preview_of_a_private_or_missing_page_tells_nothing():
         assert "<title>Collaborators</title>" in html
         assert "Secret" not in html and "secret" not in html
         assert '<meta name="robots" content="noindex">' in html
+
+
+def test_short_address_of_32_hex_characters():
+    """A short address that reads as an undashed id is still a short address."""
+    address = "0123456789abcdef0123456789abcdef"
+    page = factories.DocumentFactory(
+        link_reach="public", title="Hex page", short_address=address
+    )
+    html = get_preview(address, b"").content.decode()
+    assert "<h1>Hex page</h1>" in html
+    assert link_preview.find_page(str(page.id)) == page
 
 
 def test_unsafe_cover_addresses_are_left_out():

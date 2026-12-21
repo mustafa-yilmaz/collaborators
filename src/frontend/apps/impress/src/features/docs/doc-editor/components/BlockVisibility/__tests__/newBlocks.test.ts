@@ -129,7 +129,7 @@ describe('visibilitiesOfNewBlocks', () => {
     );
   });
 
-  it('keeps the visibility of text split by blocks pasted into it', () => {
+  it('gives the view what is pasted, even where it splits a block', () => {
     const editor = makeEditor();
     const chosen = chosenAfter(editor, () => {
       editor.setTextCursorPosition('shared', 'start');
@@ -144,7 +144,8 @@ describe('visibilitiesOfNewBlocks', () => {
     const holder =
       editor.document[texts.findIndex((text) => text.endsWith(' world'))];
     expect(holder.id).not.toBe('shared');
-    expect(chosen[holder.id]).toBe('everyone');
+    // in doubt, for the view: pasted text is never shown to the other one
+    expect(chosen[holder.id]).toBe('public');
     const pasted = editor.document.filter(
       (block) =>
         block.id !== 'shared' &&
@@ -177,7 +178,7 @@ describe('visibilitiesOfNewBlocks', () => {
     expect(chosen[holder.id]).toBe('public');
   });
 
-  it('keeps the visibility of a longer text after a selection pasted over', () => {
+  it('gives the view a pasted text ending like the text pasted over', () => {
     const editor = makeEditor();
     editor.updateBlock('shared', { content: 'Hello brave world' });
     const chosen = chosenAfter(editor, () => {
@@ -196,7 +197,7 @@ describe('visibilitiesOfNewBlocks', () => {
     );
     const holder = editor.document[texts.indexOf('Two world')];
     expect(holder.id).not.toBe('shared');
-    expect(chosen[holder.id]).toBe('everyone');
+    expect(chosen[holder.id]).toBe('public');
   });
 
   it('keeps the visibility of a block replaced, as by Markdown', () => {

@@ -55,22 +55,9 @@ const movedPieces = ({ block, prevBlock }: BlockChange) => {
   return before.slice(kept);
 };
 
-/** How many pieces two contents end with in common. */
-const sharedEnd = (one: string[], other: string[]) => {
-  let shared = 0;
-  while (
-    shared < one.length &&
-    shared < other.length &&
-    one[one.length - 1 - shared] === other[other.length - 1 - shared]
-  ) {
-    shared += 1;
-  }
-  return shared;
-};
-
-// what was moved may start with a selection pasted over: the end that
-// survives is matched, from a few pieces on so that chance can't match it
-const MIN_SHARED_END = 3;
+const samePieces = (one: string[], other: string[]) =>
+  one.length === other.length &&
+  one.every((piece, index) => piece === other[index]);
 
 const descendantIds = (block: ChangedBlock, ids = new Set<string>()) => {
   block.children?.forEach((child) => {
@@ -84,13 +71,16 @@ const descendantIds = (block: ChangedBlock, ids = new Set<string>()) => {
  * Collaborators: who sees the blocks just added while editing the view of
  * one audience: that audience alone, since what is added there is for it.
  *
- * Splitting a block in two is not adding one: the block the end of its text
- * moves to keeps the visibility of the block it comes from (all of its text,
- * if split at its very start), also when what is pasted lands in between.
- * Nor is replacing blocks (converting Markdown, pasting over them): what
- * replaces them keeps their visibility, the view's if they had several. What added blocks hold is for the same
- * audience, so it stays so when moved out of them. The visibility of blocks
- * already there never changes, so undoing an edit gives back what it was.
+ * Splitting a block in two (Enter) is not adding one: the block the end of
+ * its text moves to keeps the visibility of the block it comes from (all of
+ * its text, if split at its very start). Nor is changing blocks into others
+ * (converting Markdown, rewriting with AI): what replaces them keeps their
+ * visibility, the view's if they had several. What is pasted or dropped is
+ * added, even where it splits or replaces a block: in doubt, a block is for
+ * the view's audience, never shown to the other one by mistake. What added
+ * blocks hold is for the same audience, so it stays so when moved out of
+ * them. The visibility of blocks already there never changes, so undoing an
+ * edit gives back what it was.
  */
 export const visibilitiesOfNewBlocks = (
   changes: BlockChange[],
@@ -108,19 +98,23 @@ export const visibilitiesOfNewBlocks = (
   // a block added with what it holds
   const nested = new Set<string>();
   inserted.forEach((change) => descendantIds(change.block, nested));
+  const isPasted = inserted.some(({ source }) => source.type !== 'local');
+
   // what replaces blocks keeps their visibility: if they had several, the
   // view's, which is one of them (the view shows no other)
   const replacedVisibilities = new Set(
     own
-      .filter((change) => change.type === 'delete')
+      .filter(
+        (change) => change.type === 'delete' && change.source.type === 'local',
+      )
       .flatMap((change) => [change.block.id, ...descendantIds(change.block)])
       .map(visibilityOf),
   );
 
-  // a block split in two (Enter, or pasting several blocks into it): the
-  // text after the split ends the last block added
+  // a block split in two by Enter: the text after the split is all the
+  // block added holds
   const splits = own
-    .filter((change) => change.type === 'update')
+    .filter((change) => change.type === 'update' && !isPasted)
     .map((change) => ({
       blockId: change.block.id,
       moved: movedPieces(change),
@@ -130,7 +124,9 @@ export const visibilitiesOfNewBlocks = (
   const result: Record<string, BlockVisibility> = {};
   const outermost = inserted.filter(({ block }) => !nested.has(block.id));
   const added =
-    replacedVisibilities.size === 1 ? [...replacedVisibilities][0] : audience;
+    !isPasted && replacedVisibilities.size === 1
+      ? [...replacedVisibilities][0]
+      : audience;
   outermost.forEach(({ block }) => {
     result[block.id] = added;
     descendantIds(block).forEach((id) => {
@@ -138,18 +134,11 @@ export const visibilitiesOfNewBlocks = (
     });
   });
   splits.forEach(({ blockId, moved }) => {
-    // the block ending with most of it, the last one if several do
-    let holder: ChangedBlock | undefined;
-    let best = Math.min(MIN_SHARED_END, moved.length);
-    outermost.forEach(({ block }) => {
-      const shared = sharedEnd(piecesOf(block), moved);
-      if (shared >= best) {
-        best = shared;
-        holder = block;
-      }
-    });
+    const holder = outermost.find(({ block }) =>
+      samePieces(piecesOf(block), moved),
+    );
     if (holder) {
-      result[holder.id] = visibilityOf(blockId);
+      result[holder.block.id] = visibilityOf(blockId);
     }
   });
   return result;

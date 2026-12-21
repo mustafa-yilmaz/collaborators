@@ -311,7 +311,12 @@ describe('visibilitiesOfNewBlocks', () => {
 describe('touchesHiddenBlocks', () => {
   const guard = (editor: BlockNoteEditor, hidden: string[]) =>
     editor.onBeforeChange(
-      ({ tr }) => !touchesHiddenBlocks(tr, new Set(hidden)),
+      ({ tr }) =>
+        !touchesHiddenBlocks(
+          tr,
+          new Set(hidden),
+          editor.prosemirrorView.state.selection,
+        ),
     );
 
   const makeThreeBlocks = () => {
@@ -348,6 +353,22 @@ describe('touchesHiddenBlocks', () => {
     });
     unsubscribe();
     expect(editor.document[1].content).toMatchObject([{ text: 'Checked' }]);
+  });
+
+  it('lets the app change a hidden block, unmarked', () => {
+    const editor = makeThreeBlocks();
+    const unsubscribe = guard(editor, ['hidden']);
+    editor.setTextCursorPosition('a', 'end');
+    editor.replaceBlocks(
+      ['hidden'],
+      [{ id: 'file', type: 'paragraph', content: 'A file' }],
+    );
+    unsubscribe();
+    expect(editor.document.map((block) => block.id)).toEqual([
+      'a',
+      'file',
+      'b',
+    ]);
   });
 
   it('lets the blocks of the view be edited', () => {

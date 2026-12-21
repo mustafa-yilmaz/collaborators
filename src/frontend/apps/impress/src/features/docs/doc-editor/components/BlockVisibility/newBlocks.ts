@@ -150,33 +150,67 @@ export const visibilitiesOfNewBlocks = (
   return result;
 };
 
+const idOf = (node: Node) => {
+  const id = node.attrs.id as unknown;
+  return typeof id === 'string' ? id : undefined;
+};
+
 /**
  * The mark of a change the app makes by itself, not the person editing (a
  * file's block replacing its upload's once checked): made in any view.
  */
 export const APP_CHANGE = 'collaborators-app-change';
 
+interface FoundBlock {
+  node: Node;
+  from: number;
+  to: number;
+  ancestorIds: string[];
+}
+
 const blocksAmong = (doc: Node, ids: Set<string>) => {
-  const found = new Map<string, Node>();
-  doc.descendants((node) => {
-    const id = node.attrs.id as unknown;
-    if (typeof id === 'string' && ids.has(id)) {
-      found.set(id, node);
+  const found = new Map<string, FoundBlock>();
+  doc.descendants((node, pos) => {
+    const id = idOf(node);
+    if (id && ids.has(id)) {
+      const $pos = doc.resolve(pos);
+      const ancestorIds: string[] = [];
+      for (let depth = $pos.depth; depth > 0; depth -= 1) {
+        const ancestorId = idOf($pos.node(depth));
+        if (ancestorId) {
+          ancestorIds.push(ancestorId);
+        }
+      }
+      found.set(id, { node, from: pos, to: pos + node.nodeSize, ancestorIds });
     }
   });
   return found;
 };
 
+const allIds = (doc: Node) => {
+  const ids = new Set<string>();
+  doc.descendants((node) => {
+    const id = idOf(node);
+    if (id) {
+      ids.add(id);
+    }
+  });
+  return ids;
+};
+
 /**
  * Collaborators: whether a change made while editing the view of one
- * audience would change or remove blocks that view does not show (by a
- * selection running across them, or removing what holds them). Such a
- * change is not made: what a view hides is edited from the views showing it.
- * Changes from others, and undoing one's own, go through.
+ * audience would change or remove blocks that view does not show, by what
+ * the person does: a selection running across them (`selection`, before the
+ * change), or removing a block that holds them. Such a change is not made:
+ * what a view hides is edited from the views showing it. Changes from
+ * others, undoing one's own, and the app's own changes to a block (a file
+ * replacing its upload) go through.
  */
 export const touchesHiddenBlocks = (
   tr: Transaction,
   hiddenIds: Set<string>,
+  selection: { from: number; to: number },
 ) => {
   if (
     !hiddenIds.size ||
@@ -187,8 +221,17 @@ export const touchesHiddenBlocks = (
     return false;
   }
   const after = blocksAmong(tr.doc, hiddenIds);
-  return [...blocksAmong(tr.before, hiddenIds)].some(
-    ([id, node]) => !after.get(id)?.eq(node),
+  const changed = [...blocksAmong(tr.before, hiddenIds)].filter(
+    ([id, { node }]) => !after.get(id)?.node.eq(node),
+  );
+  if (!changed.length) {
+    return false;
+  }
+  const idsAfter = allIds(tr.doc);
+  return changed.some(
+    ([, { from, to, ancestorIds }]) =>
+      (selection.from < to && selection.to > from) ||
+      ancestorIds.some((ancestorId) => !idsAfter.has(ancestorId)),
   );
 };
 
@@ -209,11 +252,6 @@ export const selectionHoldsHidden = (
     return !holds;
   });
   return holds;
-};
-
-const idOf = (node: Node) => {
-  const id = node.attrs.id as unknown;
-  return typeof id === 'string' ? id : undefined;
 };
 
 /** A node without the hidden blocks it holds, or nothing if it is one. */

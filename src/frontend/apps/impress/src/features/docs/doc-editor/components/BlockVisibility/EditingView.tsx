@@ -10,6 +10,7 @@ import { Doc, LinkReach, getDocLinkReach } from '@/docs/doc-management';
 import type { DocsBlockNoteEditor } from '../../types';
 
 import {
+  joinsAcrossAudiences,
   selectedNodesWithoutHidden,
   selectionHoldsHidden,
   touchesHiddenBlocks,
@@ -45,13 +46,13 @@ export const useNewBlocksInEditingView = (
     if (!audience) {
       return;
     }
-    const unsubscribeBefore = editor.onBeforeChange(
-      ({ tr }) =>
-        !touchesHiddenBlocks(
-          tr,
-          hiddenBlockIds(readVisibilities(ydoc), audience),
-        ),
-    );
+    const unsubscribeBefore = editor.onBeforeChange(({ tr }) => {
+      const visibilities = readVisibilities(ydoc);
+      return (
+        !touchesHiddenBlocks(tr, hiddenBlockIds(visibilities, audience)) &&
+        !joinsAcrossAudiences(tr, visibilities)
+      );
+    });
     const unsubscribe = editor.onChange((_editor, { getChanges }) => {
       const chosen = visibilitiesOfNewBlocks(
         getChanges(),
@@ -113,15 +114,26 @@ export const useNewBlocksInEditingView = (
         writeVisible(event.dataTransfer);
       }
     };
+    // selected text dragged across hidden blocks: ProseMirror would carry
+    // them along, so such a drag does not start (copy and paste does it)
+    const onTextDragStart = (event: DragEvent) => {
+      const hidden = hiddenBlockIds(readVisibilities(ydoc), audience);
+      if (view && selectionHoldsHidden(view.state, hidden)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
     document.addEventListener('dragstart', onDragStart);
     view?.dom.addEventListener('copy', onCopy, true);
     view?.dom.addEventListener('cut', onCopy, true);
+    view?.dom.addEventListener('dragstart', onTextDragStart, true);
 
     return () => {
       unsubscribeBefore();
       unsubscribe?.();
       view?.dom.removeEventListener('copy', onCopy, true);
       view?.dom.removeEventListener('cut', onCopy, true);
+      view?.dom.removeEventListener('dragstart', onTextDragStart, true);
       document.removeEventListener('dragstart', onDragStart);
     };
   }, [audience, editor, ydoc]);

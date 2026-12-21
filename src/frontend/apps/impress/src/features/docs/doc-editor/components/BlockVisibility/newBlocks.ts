@@ -1,7 +1,7 @@
 import { Fragment, type Node } from '@tiptap/pm/model';
 import type { EditorState, Transaction } from '@tiptap/pm/state';
 
-import type { Audience, BlockVisibility } from './visibility';
+import type { Audience, BlockVisibility, Visibilities } from './visibility';
 
 /** The part of a BlockNote block, and of a change to one, read here. */
 export interface ChangedBlock {
@@ -211,6 +211,62 @@ export const touchesHiddenBlocks = (
   const after = blocksAmong(tr.doc, hiddenIds);
   return [...blocksAmong(tr.before, hiddenIds)].some(
     ([id, block]) => !after.get(id)?.node.eq(block.node),
+  );
+};
+
+/** What a block holds itself (its text), not the blocks nested in it. */
+const ownContent = (node: Node) =>
+  node.type.name === 'blockContainer' ? node.firstChild : null;
+
+/**
+ * Collaborators: whether a change joins blocks kept for different audiences
+ * (Backspace at the start of a block, Delete at the end of one, a selection
+ * deleted from one into another): the text of the block removed would go
+ * into one that other readers see, under its visibility. Such a change is
+ * not made: the blocks stay apart. Removing a block whole, or joining blocks
+ * for the same readers, goes through.
+ */
+export const joinsAcrossAudiences = (
+  tr: Transaction,
+  visibilities: Visibilities,
+) => {
+  if (
+    !Object.keys(visibilities).length ||
+    !tr.docChanged ||
+    tr.getMeta('y-sync$') ||
+    tr.getMeta(APP_CHANGE)
+  ) {
+    return false;
+  }
+  const visibilityOf = (id: string): BlockVisibility =>
+    visibilities[id] ?? 'everyone';
+  const contentsAfter = new Map<string, Node | null>();
+  tr.doc.descendants((node) => {
+    const id = idOf(node);
+    if (id) {
+      contentsAfter.set(id, ownContent(node));
+    }
+  });
+  // blocks removed with text of their own, by visibility; blocks whose own
+  // text changed
+  const removed = new Set<BlockVisibility>();
+  const changed: string[] = [];
+  tr.before.descendants((node) => {
+    const id = idOf(node);
+    if (!id) {
+      return;
+    }
+    const content = ownContent(node);
+    if (!contentsAfter.has(id)) {
+      if (content?.content.size) {
+        removed.add(visibilityOf(id));
+      }
+    } else if (content && !contentsAfter.get(id)?.eq(content)) {
+      changed.push(id);
+    }
+  });
+  return [...removed].some((visibility) =>
+    changed.some((id) => visibilityOf(id) !== visibility),
   );
 };
 

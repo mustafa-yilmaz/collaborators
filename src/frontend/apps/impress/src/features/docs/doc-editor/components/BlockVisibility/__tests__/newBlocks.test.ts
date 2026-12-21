@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   APP_CHANGE,
+  joinsAcrossAudiences,
   selectedNodesWithoutHidden,
   selectionHoldsHidden,
   touchesHiddenBlocks,
@@ -428,5 +429,45 @@ describe('touchesHiddenBlocks', () => {
     );
     expect(texts).toEqual(['Fi', 'Not in this view', 'st']);
     expect(editor.document[1].id).toBe('hidden');
+  });
+});
+
+describe('joinsAcrossAudiences', () => {
+  const pressBackspaceAtStartOf = (editor: BlockNoteEditor, id: string) => {
+    editor.setTextCursorPosition(id, 'start');
+    const view = editor.prosemirrorView;
+    const event = new KeyboardEvent('keydown', { key: 'Backspace' });
+    view.someProp('handleKeyDown', (handle) => handle(view, event));
+  };
+
+  const joinAfter = (
+    second: string,
+    visibilities: Record<string, 'public' | 'signed-in'>,
+  ) => {
+    const editor = makeEditor();
+    editor.replaceBlocks(editor.document, [
+      { id: 'a', type: 'paragraph', content: 'Everyone' },
+      { id: 'b', type: 'paragraph', content: second },
+    ]);
+    const unsubscribe = editor.onBeforeChange(
+      ({ tr }) => !joinsAcrossAudiences(tr, visibilities),
+    );
+    pressBackspaceAtStartOf(editor, 'b');
+    unsubscribe();
+    return editor.document.map((block) => block.id);
+  };
+
+  it('keeps the text of a signed-in block out of one for everyone', () => {
+    expect(joinAfter('Confidential', { b: 'signed-in' })).toEqual(['a', 'b']);
+  });
+
+  it('joins blocks for the same readers', () => {
+    expect(
+      joinAfter('Confidential', { a: 'signed-in', b: 'signed-in' }),
+    ).toEqual(['a']);
+  });
+
+  it('lets an empty block for one audience be removed', () => {
+    expect(joinAfter('', { b: 'signed-in' })).toEqual(['a']);
   });
 });

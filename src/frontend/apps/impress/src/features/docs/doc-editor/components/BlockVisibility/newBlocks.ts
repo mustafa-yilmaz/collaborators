@@ -87,8 +87,8 @@ const descendantIds = (block: ChangedBlock, ids = new Set<string>()) => {
  * Splitting a block in two is not adding one: the block the end of its text
  * moves to keeps the visibility of the block it comes from (all of its text,
  * if split at its very start), also when what is pasted lands in between.
- * Nor is replacing a block (converting its Markdown, pasting over it): what
- * replaces it keeps its visibility. What added blocks hold is for the same
+ * Nor is replacing blocks (converting Markdown, pasting over them): what
+ * replaces them keeps their visibility, the view's if they had several. What added blocks hold is for the same
  * audience, so it stays so when moved out of them. The visibility of blocks
  * already there never changes, so undoing an edit gives back what it was.
  */
@@ -108,7 +108,14 @@ export const visibilitiesOfNewBlocks = (
   // a block added with what it holds
   const nested = new Set<string>();
   inserted.forEach((change) => descendantIds(change.block, nested));
-  const replaced = own.find((change) => change.type === 'delete');
+  // what replaces blocks keeps their visibility: if they had several, the
+  // view's, which is one of them (the view shows no other)
+  const replacedVisibilities = new Set(
+    own
+      .filter((change) => change.type === 'delete')
+      .flatMap((change) => [change.block.id, ...descendantIds(change.block)])
+      .map(visibilityOf),
+  );
 
   // a block split in two (Enter, or pasting several blocks into it): the
   // text after the split ends the last block added
@@ -122,7 +129,8 @@ export const visibilitiesOfNewBlocks = (
 
   const result: Record<string, BlockVisibility> = {};
   const outermost = inserted.filter(({ block }) => !nested.has(block.id));
-  const added = replaced ? visibilityOf(replaced.block.id) : audience;
+  const added =
+    replacedVisibilities.size === 1 ? [...replacedVisibilities][0] : audience;
   outermost.forEach(({ block }) => {
     result[block.id] = added;
     descendantIds(block).forEach((id) => {

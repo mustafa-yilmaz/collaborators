@@ -210,6 +210,20 @@ describe('visibilitiesOfNewBlocks', () => {
     expect(chosen).toEqual({ heading: 'everyone' });
   });
 
+  it('keeps replaced blocks of several visibilities to the view', () => {
+    const editor = makeEditor();
+    const chosen = chosenAfter(editor, () => {
+      editor.replaceBlocks(
+        ['shared', 'public-one'],
+        [
+          { id: 'one', type: 'paragraph', content: 'Translated' },
+          { id: 'two', type: 'paragraph', content: 'Also translated' },
+        ],
+      );
+    });
+    expect(chosen).toEqual({ one: 'public', two: 'public' });
+  });
+
   it('keeps the visibility of a mention split from a block', () => {
     const mention = { type: 'mention', props: { userId: 'u1' } };
     expect(

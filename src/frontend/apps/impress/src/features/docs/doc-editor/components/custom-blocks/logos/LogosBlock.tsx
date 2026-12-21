@@ -13,12 +13,12 @@ import { DocsBlockNoteEditor } from '../../../types';
 import { LogosDisplay } from './LogosDisplay';
 import { LogosEditor, LogosSettings } from './LogosEditor';
 import {
-  LOGO_DISPLAYS,
   LOGO_SIZES,
   LOGO_SPEEDS,
   LogoDisplay,
   LogoSize,
   LogoSpeed,
+  asDisplay,
   parseLogos,
   serializeLogos,
 } from './model';
@@ -153,9 +153,11 @@ export const LogosBlock = createReactBlockSpec(
     type: 'logos',
     content: 'none',
     propSchema: {
-      // the logos, as JSON: [{ src, name, href }]
+      // the logos, as JSON: [{ src, name, href, about? }]
       logos: { default: '[]' as const },
-      display: { default: 'scroll' as const, values: LOGO_DISPLAYS },
+      // no list of values: a block saved with a display no longer offered
+      // (the two rows) keeps its value, shown as scrolling (asDisplay)
+      display: { default: 'scroll' },
       speed: { default: 'slow' as const, values: LOGO_SPEEDS },
       size: { default: 'medium' as const, values: LOGO_SIZES },
       grayscale: { default: false },
@@ -171,7 +173,7 @@ export const LogosBlock = createReactBlockSpec(
       >
         <LogosView
           logosJson={block.props.logos}
-          display={block.props.display}
+          display={asDisplay(block.props.display)}
           speed={block.props.speed}
           size={block.props.size}
           grayscale={block.props.grayscale}

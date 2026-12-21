@@ -5,6 +5,13 @@ import { css, keyframes } from 'styled-components';
 import { Box } from '@/components';
 
 import {
+  LogoBadge,
+  LogoBadgeProvider,
+  isTouchScreen,
+  useBadgeControls,
+  useLogoBadge,
+} from './LogoBadge';
+import {
   Logo,
   LogoDisplay,
   LogoSize,
@@ -13,10 +20,11 @@ import {
   SIZE_PX,
   SPEED_PX,
   copiesToFill,
+  hasBadge,
   nextRotation,
   slotsFor,
   startRotation,
-  twoRows,
+  staticColumns,
 } from './model';
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
@@ -109,11 +117,46 @@ const LogoItem = ({
   size: LogoSize;
   grayscale: boolean;
 }) => {
+  const badge = useLogoBadge();
+  const withBadge = !!badge && hasBadge(logo);
+  // the badge shows under a pointer or the keyboard; on a touch screen the
+  // first tap shows it, the next one follows the link
+  const badgeProps = withBadge
+    ? {
+        onMouseEnter: (event: React.MouseEvent<HTMLElement>) => {
+          if (!isTouchScreen()) {
+            badge.show(logo, event.currentTarget);
+          }
+        },
+        // on a touch screen, it closes on a tap elsewhere only
+        onMouseLeave: () => {
+          if (!isTouchScreen()) {
+            badge.hideSoon();
+          }
+        },
+        onFocus: (event: React.FocusEvent<HTMLElement>) => {
+          if (!isTouchScreen()) {
+            badge.show(logo, event.currentTarget);
+          }
+        },
+        onBlur: () => {
+          if (!isTouchScreen()) {
+            badge.hideSoon();
+          }
+        },
+        onClick: (event: React.MouseEvent<HTMLElement>) => {
+          if (isTouchScreen() && badge.shown?.anchor !== event.currentTarget) {
+            event.preventDefault();
+            badge.show(logo, event.currentTarget);
+          }
+        },
+      }
+    : {};
   const image = (
     <img
       src={logo.src}
       alt={hidden ? '' : logo.name}
-      title={logo.name || undefined}
+      title={(!withBadge && logo.name) || undefined}
       loading="lazy"
       decoding="async"
       draggable={false}
@@ -129,8 +172,10 @@ const LogoItem = ({
         rel="noopener noreferrer"
         tabIndex={hidden ? -1 : undefined}
         aria-hidden={hidden || undefined}
+        aria-description={(!hidden && logo.about) || undefined}
         $css={logoCss(size, grayscale)}
         data-testid="logos-item"
+        {...badgeProps}
       >
         {image}
       </Box>
@@ -140,8 +185,12 @@ const LogoItem = ({
     <Box
       as="span"
       aria-hidden={hidden || undefined}
+      aria-description={(!hidden && logo.about) || undefined}
+      // reached by Tab when it has a badge to show
+      tabIndex={withBadge && !hidden ? 0 : undefined}
       $css={logoCss(size, grayscale)}
       data-testid="logos-item"
+      {...badgeProps}
     >
       {image}
     </Box>
@@ -154,6 +203,8 @@ interface LogosDisplayProps {
   speed: LogoSpeed;
   size: LogoSize;
   grayscale: boolean;
+  /** A badge shows: the logos stand still */
+  frozen?: boolean;
 }
 
 /** One strip of logos, sliding from right to left, or the other way. */
@@ -165,11 +216,12 @@ const ScrollingStrip = ({
   reverse = false,
   hidden = false,
   roundGap = false,
+  frozen = false,
 }: Omit<LogosDisplayProps, 'display'> & {
   reverse?: boolean;
   /** A strip of logos already read out in another one */
   hidden?: boolean;
-  /** An empty stretch, two logos wide, between the last logo and the first */
+  /** An empty stretch, a logo wide, between the last logo and the first */
   roundGap?: boolean;
 }) => {
   const viewport = useRef<HTMLDivElement>(null);
@@ -203,7 +255,7 @@ const ScrollingStrip = ({
   }, [logos]);
 
   const gap = gapCss(size);
-  const spacer = roundGap ? Math.round(2 * widths.logo) : 0;
+  const spacer = roundGap ? Math.round(widths.logo) : 0;
   const copies = copiesToFill(widths.visible, widths.row);
   const duration = widths.row > 0 ? widths.row / SPEED_PX[speed] : 0;
 
@@ -259,7 +311,9 @@ const ScrollingStrip = ({
           width: max-content;
           will-change: transform;
           animation: ${slide} linear infinite;
-          animation-play-state: ${duration > 0 ? 'running' : 'paused'};
+          animation-play-state: ${
+            duration > 0 && !frozen ? 'running' : 'paused'
+          };
 
           /* resting a pointer or the keyboard on a logo stops the strip */
           &:hover,
@@ -283,6 +337,7 @@ const RotatingGrid = ({
   speed,
   size,
   grayscale,
+  frozen = false,
 }: Omit<LogosDisplayProps, 'display'>) => {
   const grid = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -313,7 +368,7 @@ const RotatingGrid = ({
 
   const rotates = logos.length > slots;
   useEffect(() => {
-    if (!rotates || paused) {
+    if (!rotates || paused || frozen) {
       return;
     }
     let swap: ReturnType<typeof setTimeout> | undefined;
@@ -330,7 +385,7 @@ const RotatingGrid = ({
       clearTimeout(swap);
       setFading(-1);
     };
-  }, [rotates, paused, speed, slots, logos.length]);
+  }, [rotates, paused, frozen, speed, slots, logos.length]);
 
   return (
     <Box
@@ -488,24 +543,26 @@ const Coverflow = ({
           display: flex;
           align-items: center;
           justify-content: center;
-          /* a little room between the logo and the card's border */
-          padding: calc(${cardHeight} * 0.2) calc(${cardHeight} * 0.27);
           box-sizing: border-box;
+          padding: 0;
           border-radius: 8px;
           background: var(--c--contextuals--background--surface--primary, #fff);
           border: 1px solid var(--c--contextuals--border--surface--primary);
           box-shadow: 0 6px 18px rgb(0 0 0 / 12%);
         }
-        /* the logo fits its card whatever its shape */
         & > li > * {
-          width: 100%;
-          height: 100%;
+          height: auto;
+          width: auto;
           min-width: 0;
         }
+        /* the logo fits a box well inside its card, whatever its shape:
+           sizes in lengths, not percentages, which some browsers (Safari)
+           leave unresolved in a flex card, the logo then touching its
+           border */
         & > li img {
-          width: 100% !important;
-          height: 100% !important;
-          max-width: 100% !important;
+          width: calc(${cardHeight} * 1.5 * 0.62) !important;
+          height: calc(${cardHeight} * 0.56) !important;
+          max-width: none !important;
           object-fit: contain;
         }
 
@@ -528,112 +585,51 @@ const Coverflow = ({
   );
 };
 
-/** The logos: scrolling, in two rows, rotating, swiped through or still. */
-export const LogosDisplay = ({
+/** Logos standing still, in rows as even as the width allows. */
+const StaticGrid = ({
   logos,
-  display,
-  speed,
   size,
   grayscale,
-}: LogosDisplayProps) => {
-  const { t } = useTranslation();
-  const reducedMotion = useReducedMotion();
-  const label = t('Logos', { description: 'Accessible name of a logos block' });
-  const moving = display !== 'static' && !reducedMotion && logos.length > 0;
-  const groupCss = css`
-    padding: var(--c--globals--spacings--sm) 0;
-  `;
+}: Omit<LogosDisplayProps, 'display' | 'speed'>) => {
+  const grid = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
 
-  // moved by the reader only, with reduce motion as well: kept flat then
-  if (display === 'coverflow' && logos.length > 0) {
-    return (
-      <Box role="group" aria-label={label} $width="100%" $css={groupCss}>
-        <Coverflow logos={logos} size={size} grayscale={grayscale} />
-      </Box>
-    );
-  }
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const measure = () => setWidth(grid.current?.clientWidth ?? 0);
+    const observer = new ResizeObserver(measure);
+    if (grid.current) {
+      observer.observe(grid.current);
+    }
+    measure();
+    return () => observer.disconnect();
+  }, []);
 
-  if (moving && display === 'scroll') {
-    return (
-      <Box
-        role="group"
-        aria-label={label}
-        data-testid="logos-scroll"
-        $width="100%"
-        $css={groupCss}
-      >
-        <ScrollingStrip
-          roundGap
-          logos={logos}
-          speed={speed}
-          size={size}
-          grayscale={grayscale}
-        />
-      </Box>
-    );
-  }
-
-  if (moving && display === 'rows') {
-    const [first, second] = twoRows(logos);
-    return (
-      <Box
-        role="group"
-        aria-label={label}
-        data-testid="logos-rows"
-        $width="100%"
-        $gap="clamp(12px, 2.5vw, 24px)"
-        $css={groupCss}
-      >
-        <ScrollingStrip
-          logos={first}
-          speed={speed}
-          size={size}
-          grayscale={grayscale}
-        />
-        <ScrollingStrip
-          logos={second.logos}
-          speed={speed}
-          size={size}
-          grayscale={grayscale}
-          reverse
-          hidden={second.repeated}
-        />
-      </Box>
-    );
-  }
-
-  if (moving && display === 'rotate') {
-    return (
-      <Box
-        role="group"
-        aria-label={label}
-        data-testid="logos-rotate"
-        $width="100%"
-        $css={groupCss}
-      >
-        <RotatingGrid
-          logos={logos}
-          speed={speed}
-          size={size}
-          grayscale={grayscale}
-        />
-      </Box>
-    );
-  }
-
+  const columns = staticColumns(width, size, logos.length);
   return (
     <Box
-      role="group"
-      aria-label={label}
+      ref={grid}
       data-testid="logos-static"
-      $direction="row"
-      $wrap="wrap"
-      $justify="center"
-      $align="center"
       $width="100%"
       $css={css`
-        gap: clamp(16px, 3vw, 32px) ${gapCss(size)};
-        padding: var(--c--globals--spacings--sm) 0;
+        --logos-gap: ${gapCss(size)};
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: clamp(16px, 3vw, 32px) var(--logos-gap);
+        /* ${columns} in each row, the last one centred */
+        && > * {
+          flex: 0 0
+            calc((100% - ${columns - 1} * var(--logos-gap)) / ${columns});
+          min-width: 0;
+        }
+        & img {
+          max-width: 100% !important;
+        }
       `}
     >
       {logos.map((logo, index) => (
@@ -645,5 +641,56 @@ export const LogosDisplay = ({
         />
       ))}
     </Box>
+  );
+};
+
+/** The logos: scrolling, rotating, swiped through or still. */
+export const LogosDisplay = ({
+  logos,
+  display,
+  speed,
+  size,
+  grayscale,
+}: LogosDisplayProps) => {
+  const { t } = useTranslation();
+  const reducedMotion = useReducedMotion();
+  const badge = useBadgeControls();
+  const frozen = !!badge.shown;
+  const label = t('Logos', { description: 'Accessible name of a logos block' });
+  const moving = display !== 'static' && !reducedMotion && logos.length > 0;
+  const shared = { logos, size, grayscale };
+
+  let content;
+  let testId = 'logos-group';
+  if (display === 'coverflow' && logos.length > 0) {
+    // moved by the reader only, with reduce motion as well: kept flat then
+    content = <Coverflow {...shared} />;
+  } else if (moving && display === 'scroll') {
+    testId = 'logos-scroll';
+    content = (
+      <ScrollingStrip roundGap frozen={frozen} speed={speed} {...shared} />
+    );
+  } else if (moving && display === 'rotate') {
+    testId = 'logos-rotate';
+    content = <RotatingGrid frozen={frozen} speed={speed} {...shared} />;
+  } else {
+    content = <StaticGrid {...shared} />;
+  }
+
+  return (
+    <LogoBadgeProvider value={badge}>
+      <Box
+        role="group"
+        aria-label={label}
+        data-testid={testId}
+        $width="100%"
+        $css={css`
+          padding: var(--c--globals--spacings--sm) 0;
+        `}
+      >
+        {content}
+      </Box>
+      <LogoBadge controls={badge} />
+    </LogoBadgeProvider>
   );
 };

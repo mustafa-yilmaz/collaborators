@@ -292,6 +292,31 @@ describe('the settings of the logos', () => {
     });
   });
 
+  test('turn grey on and off', () => {
+    const onChange = vi.fn();
+    const props = {
+      logos: [GLOBEX],
+      display: 'scroll' as const,
+      speed: 'slow' as const,
+      size: 'medium' as const,
+      onChange,
+      onDone: () => {},
+    };
+    const { rerender } = render(<LogosEditor {...props} grayscale={false} />, {
+      wrapper: AppWrapper,
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Grey until pointed at' }),
+    );
+    expect(onChange).toHaveBeenLastCalledWith({ grayscale: true });
+    rerender(<LogosEditor {...props} grayscale />);
+    expect(
+      screen.getByRole('button', { name: 'Grey until pointed at' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'In colour' }));
+    expect(onChange).toHaveBeenLastCalledWith({ grayscale: false });
+  });
+
   test('take an image address without its https://', () => {
     const onChange = vi.fn();
     render(

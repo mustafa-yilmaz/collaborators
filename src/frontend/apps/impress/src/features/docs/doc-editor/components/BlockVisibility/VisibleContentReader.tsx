@@ -11,6 +11,7 @@ import { base64ToYDoc } from '@/docs/doc-management/utils';
 
 import { BlockNoteReader } from '../BlockNoteEditor';
 
+import { pageText } from './pageText';
 import { useKeepReadingPlace } from './useKeepReadingPlace';
 import { useVisibleContentStore } from './useVisibleContentStore';
 import type { Audience } from './visibility';
@@ -75,9 +76,13 @@ export const VisibleContentReader = ({
     () => (content !== undefined ? base64ToYDoc(content) : undefined),
     [content],
   );
-  // nor when only its encoding changed: the page itself is compared
+  // nor when only its encoding changed: what the page shows is compared, its
+  // blocks, its Loop tables and its settings
   const shown = useRef<{ ydoc: Y.Doc; text: string } | undefined>(undefined);
-  const text = readDoc?.getXmlFragment('document-store').toString();
+  const text = useMemo(
+    () => (readDoc ? pageText(readDoc) : undefined),
+    [readDoc],
+  );
   if (readDoc && text !== undefined && shown.current?.text !== text) {
     shown.current = { ydoc: readDoc, text };
   }

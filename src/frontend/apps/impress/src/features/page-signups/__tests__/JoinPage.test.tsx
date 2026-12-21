@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import fetchMock from 'fetch-mock';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import * as Y from 'yjs';
 
 import JoinPage from '@/pages/join-page';
 import { AppWrapper } from '@/tests/utils';
@@ -32,6 +33,7 @@ describe('Join page screen', () => {
     fetchMock.get(`${API}/config/`, {
       COLLABORATORS_SIGNIN_PROVIDERS: ['google', 'microsoft', 'linkedin'],
     });
+    fetchMock.get(`${API}/documents/p-1/visible-content/?audience=public`, 404);
   });
 
   test('signed out: the page and the ways to sign up', async () => {
@@ -78,5 +80,30 @@ describe('Join page screen', () => {
     expect(
       await screen.findByText(/This page can’t be joined from here/),
     ).toBeInTheDocument();
+  });
+
+  test('shows the picture of the page, bigger than its icon', async () => {
+    const ydoc = new Y.Doc();
+    const group = new Y.XmlElement('blockGroup');
+    ydoc.getXmlFragment('document-store').insert(0, [group]);
+    const container = new Y.XmlElement('blockContainer');
+    const image = new Y.XmlElement('image');
+    image.setAttribute('url', 'https://example.org/cover.png');
+    container.insert(0, [image]);
+    group.insert(0, [container]);
+    fetchMock.removeRoutes();
+    fetchMock.get(`${API}/config/`, {});
+    fetchMock.get(`${API}/users/me/`, 401);
+    fetchMock.get(`${API}/documents/p-1/public-join/`, page(null));
+    fetchMock.get(`${API}/documents/p-1/visible-content/?audience=public`, {
+      content: Buffer.from(Y.encodeStateAsUpdate(ydoc)).toString('base64'),
+    });
+
+    render(<JoinPage />, { wrapper: AppWrapper });
+
+    expect(await screen.findByTestId('join-page-picture')).toHaveAttribute(
+      'src',
+      'https://example.org/cover.png',
+    );
   });
 });

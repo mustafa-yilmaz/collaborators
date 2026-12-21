@@ -22,6 +22,7 @@ import {
   useAskToJoin,
   usePublicJoinInfo,
 } from '@/features/page-signups/api';
+import { useJoinPicture } from '@/features/page-signups/picture';
 import { ProviderLogo } from '@/features/signin/ProviderLogo';
 import { PROVIDER_NAMES } from '@/features/signin/SignIn';
 import { useResponsiveStore } from '@/stores';
@@ -51,6 +52,8 @@ const Page: NextPageWithLayout = () => {
   const { data: config } = useConfig();
   const askToJoin = useAskToJoin();
   const [logoFailed, setLogoFailed] = useState(false);
+  const { data: picture } = useJoinPicture(pageId);
+  const [pictureFailed, setPictureFailed] = useState(false);
   const tried = useRef(false);
   const providers = config?.COLLABORATORS_SIGNIN_PROVIDERS ?? [];
   const withPassword = !!config?.COLLABORATORS_SIGNIN_PASSWORD;
@@ -129,36 +132,56 @@ const Page: NextPageWithLayout = () => {
                 background: var(--c--contextuals--background--surface--primary);
               `}
             >
-              <Box
-                $width="96px"
-                $height="96px"
-                $align="center"
-                $justify="center"
-                $css={css`
-                  overflow: hidden;
-                  border-radius: var(--c--globals--spacings--sm);
-                  background: var(
-                    --c--contextuals--background--semantic--brand--tertiary
-                  );
-                `}
-              >
-                {info.has_logo && !logoFailed ? (
-                  <img
-                    src={pageLogoUrl(info.id)}
-                    alt=""
-                    width={96}
-                    height={96}
-                    style={{ objectFit: 'contain' }}
-                    onError={() => setLogoFailed(true)}
-                  />
-                ) : (
-                  <Icon
-                    iconName={info.kind === 'space' ? 'folder' : 'description'}
-                    $size="48px"
-                    $theme="brand"
-                  />
-                )}
-              </Box>
+              {picture && !pictureFailed ? (
+                <Box
+                  as="img"
+                  src={picture}
+                  alt=""
+                  data-testid="join-page-picture"
+                  onError={() => setPictureFailed(true)}
+                  $width="100%"
+                  $css={css`
+                    display: block;
+                    height: auto;
+                    max-height: 240px;
+                    object-fit: contain;
+                    border-radius: var(--c--globals--spacings--sm);
+                  `}
+                />
+              ) : (
+                <Box
+                  $width="96px"
+                  $height="96px"
+                  $align="center"
+                  $justify="center"
+                  $css={css`
+                    overflow: hidden;
+                    border-radius: var(--c--globals--spacings--sm);
+                    background: var(
+                      --c--contextuals--background--semantic--brand--tertiary
+                    );
+                  `}
+                >
+                  {info.has_logo && !logoFailed ? (
+                    <img
+                      src={pageLogoUrl(info.id)}
+                      alt=""
+                      width={96}
+                      height={96}
+                      style={{ objectFit: 'contain' }}
+                      onError={() => setLogoFailed(true)}
+                    />
+                  ) : (
+                    <Icon
+                      iconName={
+                        info.kind === 'space' ? 'folder' : 'description'
+                      }
+                      $size="48px"
+                      $theme="brand"
+                    />
+                  )}
+                </Box>
+              )}
               <Box $align="center" $gap="2xs">
                 <Text $size="sm" $variation="secondary" $textAlign="center">
                   {t('Become a member of', {

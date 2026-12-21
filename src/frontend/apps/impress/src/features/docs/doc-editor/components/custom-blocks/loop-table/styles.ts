@@ -120,6 +120,28 @@ export const LoopTableStyle = createGlobalStyle`
   .loop-table__grid td:last-child {
     border-right: none;
   }
+  /* Collaborators: borders hidden (table menu): none at all for readers;
+     faint dashes while editing, to see the cells */
+  .loop-table.is-borderless .loop-table__scroll {
+    border-color: transparent;
+  }
+  .loop-table.is-borderless .loop-table__grid th,
+  .loop-table.is-borderless .loop-table__grid td {
+    border-color: transparent;
+  }
+  .loop-table.is-borderless.is-editable .loop-table__scroll {
+    border: 1px dashed var(--lt-border);
+  }
+  .loop-table.is-borderless.is-editable .loop-table__grid th,
+  .loop-table.is-borderless.is-editable .loop-table__grid td {
+    border-right-style: dashed;
+    border-bottom-style: dashed;
+    border-color: var(--lt-border);
+  }
+  .loop-table.is-borderless.is-editable .loop-table__grid th:last-child,
+  .loop-table.is-borderless.is-editable .loop-table__grid td:last-child {
+    border-right: none;
+  }
   .loop-table__grid th {
     font-weight: 600;
     text-align: left;

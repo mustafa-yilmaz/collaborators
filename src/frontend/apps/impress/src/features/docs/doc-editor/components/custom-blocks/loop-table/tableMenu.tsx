@@ -133,5 +133,18 @@ export const tableMenuItems = (
       callback: () =>
         setLayout(table, { showRowNumbers: !snapshot.layout.showRowNumbers }),
     },
+    {
+      label: snapshot.layout.showBorders
+        ? t('Hide the borders', { description: 'Loop table menu' })
+        : t('Show the borders', { description: 'Loop table menu' }),
+      icon: (
+        <Icon
+          iconName={snapshot.layout.showBorders ? 'border_clear' : 'border_all'}
+          $size="18px"
+        />
+      ),
+      callback: () =>
+        setLayout(table, { showBorders: !snapshot.layout.showBorders }),
+    },
   ];
 };

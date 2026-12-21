@@ -983,7 +983,7 @@ export const LoopTableView = ({
       ref={wrapperRef}
       className={`loop-table ${expandStyle ? 'is-expanded' : ''} ${
         isEditable ? 'is-editable' : ''
-      }`}
+      } ${snapshot?.layout.showBorders === false ? 'is-borderless' : ''}`}
       style={expandStyle ?? undefined}
       contentEditable={false}
       data-testid="loop-table"

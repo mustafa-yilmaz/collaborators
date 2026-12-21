@@ -100,10 +100,11 @@ describe('LoopTableView', () => {
       'id',
       readTable(table),
     ).map((entry) => ('label' in entry ? entry.label : '-'));
-    expect(labels.slice(-3)).toEqual([
+    expect(labels.slice(-4)).toEqual([
       'All cells',
       'Hide the header row',
       'Show the numbers column',
+      'Hide the borders',
     ]);
   });
 

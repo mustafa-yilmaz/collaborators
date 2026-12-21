@@ -60,11 +60,17 @@ def _copy_text(source, target):
     of the target, measured in the target's own units (pycrdt counts UTF-8
     bytes, not Python characters).
     """
-    for content, attrs in source.diff():
+    previous = {}
+    for content, run_attrs in source.diff():
+        attrs = run_attrs or {}
+        # inserted text takes on the formatting before it: what the previous
+        # run had and this one hasn't is ended explicitly
+        run = {**{name: None for name in previous if name not in attrs}, **attrs}
         if isinstance(content, str):
-            target.insert(len(target), content, attrs or None)
+            target.insert(len(target), content, run or None)
         else:
-            target.insert_embed(len(target), _plain(content), attrs or None)
+            target.insert_embed(len(target), _plain(content), run or None)
+        previous = attrs
 
 
 def _plain(value):

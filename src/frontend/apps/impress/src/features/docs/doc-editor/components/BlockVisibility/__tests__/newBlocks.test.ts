@@ -154,6 +154,51 @@ describe('visibilitiesOfNewBlocks', () => {
     pasted.forEach((block) => expect(chosen[block.id]).toBe('public'));
   });
 
+  it('keeps the visibility of the text after a selection pasted over', () => {
+    const editor = makeEditor();
+    const chosen = chosenAfter(editor, () => {
+      editor.setTextCursorPosition('shared', 'start');
+      const view = editor.prosemirrorView;
+      const from = view.state.selection.from + 5;
+      // " brave" is not there: select " worl" in "Hello world" instead
+      view.dispatch(
+        view.state.tr.setSelection(
+          TextSelection.create(view.state.doc, from, from + 5),
+        ),
+      );
+      view.pasteHTML('<p>One</p><p>Two</p>');
+    });
+    const texts = editor.document.map((block) =>
+      (block.content as { text: string }[]).map((item) => item.text).join(''),
+    );
+    const holder = editor.document[texts.indexOf('Twod')];
+    expect(holder.id).not.toBe('shared');
+    // "d" alone is too little to tell: the block is for the view
+    expect(chosen[holder.id]).toBe('public');
+  });
+
+  it('keeps the visibility of a longer text after a selection pasted over', () => {
+    const editor = makeEditor();
+    editor.updateBlock('shared', { content: 'Hello brave world' });
+    const chosen = chosenAfter(editor, () => {
+      editor.setTextCursorPosition('shared', 'start');
+      const view = editor.prosemirrorView;
+      const from = view.state.selection.from + 5;
+      view.dispatch(
+        view.state.tr.setSelection(
+          TextSelection.create(view.state.doc, from, from + 6),
+        ),
+      );
+      view.pasteHTML('<p>One</p><p>Two</p>');
+    });
+    const texts = editor.document.map((block) =>
+      (block.content as { text: string }[]).map((item) => item.text).join(''),
+    );
+    const holder = editor.document[texts.indexOf('Two world')];
+    expect(holder.id).not.toBe('shared');
+    expect(chosen[holder.id]).toBe('everyone');
+  });
+
   it('keeps the visibility of a mention split from a block', () => {
     const mention = { type: 'mention', props: { userId: 'u1' } };
     expect(

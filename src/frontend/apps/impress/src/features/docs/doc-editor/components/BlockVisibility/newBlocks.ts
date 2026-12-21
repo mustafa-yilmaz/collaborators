@@ -55,11 +55,22 @@ const movedPieces = ({ block, prevBlock }: BlockChange) => {
   return before.slice(kept);
 };
 
-const endsWith = (pieces: string[], end: string[]) =>
-  pieces.length >= end.length &&
-  end.every(
-    (piece, index) => pieces[pieces.length - end.length + index] === piece,
-  );
+/** How many pieces two contents end with in common. */
+const sharedEnd = (one: string[], other: string[]) => {
+  let shared = 0;
+  while (
+    shared < one.length &&
+    shared < other.length &&
+    one[one.length - 1 - shared] === other[other.length - 1 - shared]
+  ) {
+    shared += 1;
+  }
+  return shared;
+};
+
+// what was moved may start with a selection pasted over: the end that
+// survives is matched, from a few pieces on so that chance can't match it
+const MIN_SHARED_END = 3;
 
 const descendantIds = (block: ChangedBlock, ids = new Set<string>()) => {
   block.children?.forEach((child) => {
@@ -111,11 +122,18 @@ export const visibilitiesOfNewBlocks = (
     result[block.id] = audience;
   });
   splits.forEach(({ blockId, moved }) => {
-    const holder = [...outermost]
-      .reverse()
-      .find(({ block }) => endsWith(piecesOf(block), moved));
+    // the block ending with most of it, the last one if several do
+    let holder: ChangedBlock | undefined;
+    let best = Math.min(MIN_SHARED_END, moved.length);
+    outermost.forEach(({ block }) => {
+      const shared = sharedEnd(piecesOf(block), moved);
+      if (shared >= best) {
+        best = shared;
+        holder = block;
+      }
+    });
     if (holder) {
-      result[holder.block.id] = visibilityOf(blockId);
+      result[holder.id] = visibilityOf(blockId);
     }
   });
   return result;

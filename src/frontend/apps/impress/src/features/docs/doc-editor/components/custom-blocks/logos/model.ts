@@ -10,18 +10,30 @@ export interface Logo {
   src: string;
   /** Who the logo is of, read out by screen readers and shown on hover */
   name: string;
-  /** Where a click on the logo goes, if anywhere */
+  /** The official website of who the logo is of, where a click goes */
   href: string;
+  /** A few words on who they are, shown in a badge on hover */
+  about: string;
 }
+
+export const MAX_ABOUT = 300;
 
 export const LOGO_DISPLAYS = [
   'scroll',
-  'rows',
   'rotate',
   'coverflow',
   'static',
 ] as const;
 export type LogoDisplay = (typeof LOGO_DISPLAYS)[number];
+
+/**
+ * The display of a block, scrolling for one no longer offered ("rows", the
+ * two rows removed on 2026-12-21) or unknown.
+ */
+export const asDisplay = (value: unknown): LogoDisplay =>
+  (LOGO_DISPLAYS as readonly unknown[]).includes(value)
+    ? (value as LogoDisplay)
+    : 'scroll';
 
 export const LOGO_SPEEDS = ['slow', 'medium', 'fast'] as const;
 export type LogoSpeed = (typeof LOGO_SPEEDS)[number];
@@ -75,6 +87,7 @@ export const parseLogos = (raw: string): Logo[] => {
         src,
         name: text(entry.name, 120),
         href: href && isSafeUrl(href) ? href : '',
+        about: text(entry.about, MAX_ABOUT),
       };
     })
     .filter((logo) => logo.src && isSafeUrl(logo.src))
@@ -83,10 +96,12 @@ export const parseLogos = (raw: string): Logo[] => {
 
 export const serializeLogos = (logos: Logo[]) =>
   JSON.stringify(
-    logos.slice(0, MAX_LOGOS).map(({ src, name, href }) => ({
+    logos.slice(0, MAX_LOGOS).map(({ src, name, href, about }) => ({
       src,
       name,
       href,
+      // left out when empty, as in the logos saved before it existed
+      ...(about ? { about } : {}),
     })),
   );
 
@@ -131,23 +146,6 @@ export const moveLogo = (logos: Logo[], index: number, by: number) => {
 export const copiesToFill = (visibleWidth: number, rowWidth: number) =>
   rowWidth > 0 ? Math.max(2, Math.ceil(visibleWidth / rowWidth) + 1) : 2;
 
-/**
- * The two strips of the two-row display: every other logo in each. With
- * fewer than four logos both strips show them all, the second one in the
- * other order and hidden from screen readers, as the first is read out.
- */
-export const twoRows = (
-  logos: Logo[],
-): [Logo[], { logos: Logo[]; repeated: boolean }] => {
-  if (logos.length < 4) {
-    return [logos, { logos: [...logos].reverse(), repeated: true }];
-  }
-  return [
-    logos.filter((_, index) => index % 2 === 0),
-    { logos: logos.filter((_, index) => index % 2 === 1), repeated: false },
-  ];
-};
-
 /** How many spots the rotating grid has at a width: 2 on a phone, up to 6. */
 export const slotsFor = (width: number, size: LogoSize, count: number) => {
   const spot = SIZE_PX[size].wide * 3;
@@ -184,4 +182,31 @@ export const nextRotation = (rotation: Rotation, count: number): Rotation => {
   const next = [...shown];
   next[turn % shown.length] = candidate;
   return { shown: next, turn: turn + 1, next: (candidate + 1) % count };
+};
+
+/** "https://www.example.org/about" → "example.org", for the badge. */
+export const siteName = (href: string) => {
+  try {
+    return new URL(href).hostname.replace(/^www\./, '');
+  } catch {
+    return href;
+  }
+};
+
+/** Whether a logo has anything for its badge to tell: then it shows. */
+export const hasBadge = (logo: Logo) =>
+  !!(logo.name || logo.about || logo.href);
+
+/**
+ * How many logos stand in each row of the static display: as many as fit
+ * the width, the rows then evened out (7 logos where 5 fit: 4 and 3).
+ */
+export const staticColumns = (width: number, size: LogoSize, count: number) => {
+  if (count <= 1) {
+    return 1;
+  }
+  const spot = SIZE_PX[size].wide * 2.6;
+  const fit = width > 0 ? Math.max(2, Math.floor(width / spot)) : count;
+  const rows = Math.ceil(count / Math.min(fit, count));
+  return Math.ceil(count / rows);
 };

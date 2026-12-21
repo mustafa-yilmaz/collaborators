@@ -14,6 +14,8 @@ and this project adheres to
 - ✨(frontend) logos also in two opposite rows, or rotating in place
 - ✨(frontend) logos also as a coverflow one swipes through
 - 🐛(frontend) logos: grey turned off again, room in cards, a gap between rounds
+- ✨(frontend) logos: a badge on hover (logo, name, introduction, website)
+- ♻️(frontend) logos: no more two rows, static in even rows, one-logo gap
 - ✨(collaborators) each block shown to everyone, the public link or signed-in
 - ✨(frontend) edit the public link view or the signed-in view of a page apart
 - 💄(frontend) editing views in a tab bar under the Editing button, signed-in view first

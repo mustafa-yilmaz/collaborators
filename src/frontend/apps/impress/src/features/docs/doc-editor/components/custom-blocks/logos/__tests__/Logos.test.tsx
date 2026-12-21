@@ -8,6 +8,7 @@ import { LogosEditor } from '../LogosEditor';
 import { logosAsParagraph } from '../export';
 import {
   Logo,
+  asDisplay,
   copiesToFill,
   moveLogo,
   nameFromFile,
@@ -17,18 +18,20 @@ import {
   serializeLogos,
   slotsFor,
   startRotation,
-  twoRows,
+  staticColumns,
 } from '../model';
 
 const ACME: Logo = {
   src: 'https://cdn.example.org/acme.svg',
   name: 'Acme',
   href: 'https://acme.example.org',
+  about: 'Makers of everything, since 1949.',
 };
 const GLOBEX: Logo = {
   src: 'https://cdn.example.org/globex.png',
   name: 'Globex',
   href: '',
+  about: '',
 };
 
 describe('the logos of a block', () => {
@@ -47,7 +50,7 @@ describe('the logos of a block', () => {
           null,
         ]),
       ),
-    ).toEqual([{ src: ACME.src, name: 'Acme', href: '' }]);
+    ).toEqual([{ src: ACME.src, name: 'Acme', href: '', about: '' }]);
   });
 
   test('are named after their file and moved one place at a time', () => {
@@ -71,15 +74,19 @@ describe('the logos of a block', () => {
     expect(copiesToFill(300, 0)).toBe(2);
   });
 
-  test('split into two rows, or both rows when few', () => {
-    const many = [ACME, GLOBEX, ACME, GLOBEX, ACME];
-    const [first, second] = twoRows(many);
-    expect(first).toHaveLength(3);
-    expect(second).toEqual({ logos: [GLOBEX, GLOBEX], repeated: false });
-    expect(twoRows([ACME, GLOBEX])).toEqual([
-      [ACME, GLOBEX],
-      { logos: [GLOBEX, ACME], repeated: true },
-    ]);
+  test('saved in two rows (no longer offered) scroll', () => {
+    expect(asDisplay('rows')).toBe('scroll');
+    expect(asDisplay('static')).toBe('static');
+    expect(asDisplay(undefined)).toBe('scroll');
+  });
+
+  test('standing still, in rows as even as the width allows', () => {
+    // a phone: a few in each row
+    expect(staticColumns(360, 'medium', 7)).toBe(2);
+    // 5 would fit: 4 and 3 rather than 5 and 2
+    expect(staticColumns(760, 'medium', 7)).toBe(4);
+    expect(staticColumns(2000, 'medium', 7)).toBe(7);
+    expect(staticColumns(2000, 'medium', 1)).toBe(1);
   });
 
   test('rotate through every logo, never twice on screen', () => {
@@ -157,22 +164,8 @@ describe('the logos moving in other ways', () => {
     src: `https://cdn.example.org/${name}.svg`,
     name,
     href: '',
+    about: '',
   }));
-
-  test('in two rows, each logo read out once', () => {
-    render(
-      <LogosDisplay
-        logos={MANY}
-        display="rows"
-        speed="slow"
-        size="medium"
-        grayscale={false}
-      />,
-      { wrapper: AppWrapper },
-    );
-    expect(screen.getByTestId('logos-rows')).toBeInTheDocument();
-    expect(screen.getAllByRole('img')).toHaveLength(MANY.length);
-  });
 
   test('rotating, a few spots changing one at a time', () => {
     render(
@@ -227,7 +220,7 @@ describe('the settings of the logos', () => {
       />,
       { wrapper: AppWrapper },
     );
-    const name = screen.getByLabelText('Name');
+    const name = screen.getByLabelText('Name of the institution');
     fireEvent.change(name, { target: { value: 'Acme ' } });
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.change(name, { target: { value: 'Acme Corp' } });
@@ -253,7 +246,7 @@ describe('the settings of the logos', () => {
     rerender(
       <LogosEditor logos={[{ ...GLOBEX, name: 'Globex Inc' }]} {...props} />,
     );
-    const name = screen.getByLabelText('Name');
+    const name = screen.getByLabelText('Name of the institution');
     expect(name).toHaveValue('Globex Inc');
     fireEvent.focus(name);
     fireEvent.blur(name);
@@ -286,8 +279,18 @@ describe('the settings of the logos', () => {
     await waitFor(() => expect(onChange).toHaveBeenCalledTimes(2));
     expect(onChange).toHaveBeenLastCalledWith({
       logos: [
-        { src: 'https://cdn.example.org/a.svg', name: 'a', href: '' },
-        { src: 'https://cdn.example.org/b.svg', name: 'b', href: '' },
+        {
+          src: 'https://cdn.example.org/a.svg',
+          name: 'a',
+          href: '',
+          about: '',
+        },
+        {
+          src: 'https://cdn.example.org/b.svg',
+          name: 'b',
+          href: '',
+          about: '',
+        },
       ],
     });
   });
@@ -336,7 +339,42 @@ describe('the settings of the logos', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(onChange).toHaveBeenCalledWith({
-      logos: [{ src: 'https://cdn.example.org/logo.svg', name: '', href: '' }],
+      logos: [
+        {
+          src: 'https://cdn.example.org/logo.svg',
+          name: '',
+          href: '',
+          about: '',
+        },
+      ],
     });
+  });
+});
+
+describe('the badge of a logo', () => {
+  test('tells who it is of on hover, the logos standing still', async () => {
+    render(
+      <LogosDisplay
+        logos={[ACME, GLOBEX]}
+        display="scroll"
+        speed="slow"
+        size="medium"
+        grayscale={false}
+      />,
+      { wrapper: AppWrapper },
+    );
+    const link = screen.getByRole('link');
+    expect(link).toHaveAttribute('aria-description', ACME.about);
+    fireEvent.mouseEnter(link);
+    const badge = await screen.findByTestId('logos-badge');
+    expect(badge).toHaveTextContent('Acme');
+    expect(badge).toHaveTextContent(ACME.about);
+    expect(badge).toHaveTextContent('acme.example.org');
+    // the logo itself, bigger
+    expect(badge.querySelector('img')).toHaveAttribute('src', ACME.src);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() =>
+      expect(screen.queryByTestId('logos-badge')).not.toBeInTheDocument(),
+    );
   });
 });

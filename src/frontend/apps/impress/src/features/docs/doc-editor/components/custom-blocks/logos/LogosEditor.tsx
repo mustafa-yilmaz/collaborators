@@ -16,6 +16,7 @@ import {
   LogoDisplay,
   LogoSize,
   LogoSpeed,
+  MAX_ABOUT,
   MAX_LOGOS,
   moveLogo,
   nameFromFile,
@@ -152,7 +153,9 @@ export const LogosEditor = ({
     setPending((count) => count + images.length);
     images.forEach((file) => {
       sendFile(file)
-        .then((src) => add([{ src, name: nameFromFile(file.name), href: '' }]))
+        .then((src) =>
+          add([{ src, name: nameFromFile(file.name), href: '', about: '' }]),
+        )
         .catch((error: unknown) => {
           if (!(error instanceof DOMException && error.name === 'AbortError')) {
             setFailed((count) => count + 1);
@@ -169,7 +172,7 @@ export const LogosEditor = ({
       setLinkError(true);
       return;
     }
-    add([{ src, name: '', href: '' }]);
+    add([{ src, name: '', href: '', about: '' }]);
     setLink('');
     setLinkError(false);
   };
@@ -190,12 +193,6 @@ export const LogosEditor = ({
               value: 'scroll',
               label: t('Scrolling', {
                 description: 'Logos moving slowly from right to left',
-              }),
-            },
-            {
-              value: 'rows',
-              label: t('Two rows', {
-                description: 'Logos in two rows moving in opposite directions',
               }),
             },
             {
@@ -301,7 +298,9 @@ export const LogosEditor = ({
                   // shown, not overwritten later by what the field held
                   key={logo.name}
                   fullWidth
-                  label={t('Name', { description: 'Name of a logo, read out' })}
+                  label={t('Name of the institution', {
+                    description: 'Name of who a logo is of, read out',
+                  })}
                   // kept on leaving the field: saved on each key, the
                   // trimmed name would lose the space just typed
                   defaultValue={logo.name}
@@ -318,14 +317,33 @@ export const LogosEditor = ({
                   fullWidth
                   type="text"
                   inputMode="url"
-                  label={t('Link (optional)', {
-                    description: 'Where a click on a logo goes',
+                  label={t('Website (optional)', {
+                    description:
+                      'Official website of who a logo is of, opened by a click',
                   })}
                   defaultValue={logo.href}
                   onBlur={(event) => {
                     const href = normalizeLink(event.target.value);
                     if (href !== logo.href) {
                       update(index, { href });
+                    }
+                  }}
+                />
+              </Box>
+              <Box $css="flex: 1 1 100%; min-width: 0;">
+                <Input
+                  key={logo.about}
+                  fullWidth
+                  maxLength={MAX_ABOUT}
+                  label={t('Introduction (optional, shown on hover)', {
+                    description:
+                      'A few words introducing who a logo is of, shown in its badge',
+                  })}
+                  defaultValue={logo.about}
+                  onBlur={(event) => {
+                    const about = event.target.value.trim();
+                    if (about !== logo.about) {
+                      update(index, { about });
                     }
                   }}
                 />

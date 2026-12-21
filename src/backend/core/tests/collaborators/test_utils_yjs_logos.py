@@ -1,4 +1,5 @@
-"""The names of the logos of a logos block are part of a page's text."""
+"""The names of the logos of a logos block, and the few words on who each
+is of, are part of a page's text."""
 
 import json
 
@@ -25,7 +26,7 @@ def make_update(logos):
 
 
 def test_utils_yjs_to_text_includes_logo_names():
-    """Each named logo is searchable, by its name only."""
+    """Each named logo is searchable, by its name and its few words."""
     logos = json.dumps(
         [
             {"src": "https://cdn.example.org/a.svg", "name": "Acme Corp", "href": ""},
@@ -33,7 +34,8 @@ def test_utils_yjs_to_text_includes_logo_names():
             {
                 "src": "https://cdn.example.org/c.svg",
                 "name": 'Globex "&> Co',
-                "href": "",
+                "href": "https://globex.example.org",
+                "about": " Makers of everything ",
             },
         ]
     )
@@ -41,7 +43,7 @@ def test_utils_yjs_to_text_includes_logo_names():
     text = yjs_to_text(make_update(logos))
 
     # nothing of the JSON (addresses, keys) leaks into the text
-    assert text == 'Our partners Acme Corp Globex "&> Co'
+    assert text == 'Our partners Acme Corp Globex "&> Co Makers of everything'
 
 
 def test_utils_yjs_to_text_ignores_broken_logos():

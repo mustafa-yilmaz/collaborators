@@ -4,12 +4,11 @@ import { createBlockSpec } from '@blocknote/core';
 // in sync with the frontend's LogosBlock propSchema
 // (custom-blocks/logos/LogosBlock.tsx).
 const logosPropSchema = {
-  // the logos, as JSON: [{ src, name, href }]
+  // the logos, as JSON: [{ src, name, href, about? }]
   logos: { default: '[]' as string },
-  display: {
-    default: 'scroll' as const,
-    values: ['scroll', 'rows', 'rotate', 'coverflow', 'static'] as const,
-  },
+  // scroll, rotate, coverflow or static; no list of values, as blocks saved
+  // with the two rows (removed) keep that value
+  display: { default: 'scroll' as string },
   speed: {
     default: 'slow' as const,
     values: ['slow', 'medium', 'fast'] as const,

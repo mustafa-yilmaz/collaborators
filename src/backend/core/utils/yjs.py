@@ -102,20 +102,23 @@ def loop_tables_text(doc):
 
 
 def _logo_names(raw):
-    """The names of the logos kept, as JSON, by a logos block."""
+    """The names of the logos kept, as JSON, by a logos block, each with
+    the few words on who it is of, if any (shown in its badge)."""
     try:
         logos = json.loads(raw or "[]")
     except ValueError:
         return []
     if not isinstance(logos, list):
         return []
-    return [
-        logo["name"].strip()
-        for logo in logos
-        if isinstance(logo, dict)
-        and isinstance(logo.get("name"), str)
-        and logo["name"].strip()
-    ]
+    texts = []
+    for logo in logos:
+        if not isinstance(logo, dict):
+            continue
+        for key in ("name", "about"):
+            value = logo.get(key)
+            if isinstance(value, str) and value.strip():
+                texts.append(value.strip())
+    return texts
 
 
 def _elements(node):

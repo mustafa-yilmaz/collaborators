@@ -326,19 +326,19 @@ const ScrollingStrip = ({
           '--logos-shift': `${widths.row}px`,
           animationDuration: `${duration}s`,
           animationDirection: reverse ? 'reverse' : 'normal',
+          // set here, not in the class: a new class for every badge shown
+          // or hidden could start the strip again from its first logo
+          animationPlayState: duration > 0 && !frozen ? undefined : 'paused',
         }}
         $css={css`
           width: max-content;
           will-change: transform;
           animation: ${slide} linear infinite;
-          animation-play-state: ${
-            duration > 0 && !frozen ? 'running' : 'paused'
-          };
 
           /* resting a pointer or the keyboard on a logo stops the strip */
           &:hover,
           &:focus-within {
-            animation-play-state: paused;
+            animation-play-state: paused !important;
           }
           @media ${REDUCED_MOTION} {
             animation: none;

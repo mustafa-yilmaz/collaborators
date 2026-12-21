@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import fetchMock from 'fetch-mock';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -95,6 +101,48 @@ describe('the join button block', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByTestId('join-button')).not.toBeInTheDocument();
+  });
+
+  test('while its place is below the screen, it is also pinned', async () => {
+    let report: (entries: unknown[]) => void = () => {};
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: unknown[]) => void) {
+          report = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    fetchMock.get(`${API}/users/me/`, 401);
+    setDoc(LinkReach.PUBLIC);
+
+    view();
+    await screen.findByTestId('join-button');
+
+    act(() =>
+      report([
+        {
+          isIntersecting: false,
+          boundingClientRect: { top: 1200 },
+          rootBounds: { bottom: 800 },
+        },
+      ]),
+    );
+    expect(screen.getByTestId('join-button-pinned')).toBeInTheDocument();
+
+    act(() =>
+      report([
+        {
+          isIntersecting: true,
+          boundingClientRect: { top: 600 },
+          rootBounds: { bottom: 800 },
+        },
+      ]),
+    );
+    expect(screen.queryByTestId('join-button-pinned')).not.toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 
   test('on phones, the default text is short', async () => {

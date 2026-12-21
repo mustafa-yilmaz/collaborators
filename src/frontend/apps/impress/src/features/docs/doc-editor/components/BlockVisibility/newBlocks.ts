@@ -187,30 +187,18 @@ const blocksAmong = (doc: Node, ids: Set<string>) => {
   return found;
 };
 
-const allIds = (doc: Node) => {
-  const ids = new Set<string>();
-  doc.descendants((node) => {
-    const id = idOf(node);
-    if (id) {
-      ids.add(id);
-    }
-  });
-  return ids;
-};
-
 /**
  * Collaborators: whether a change made while editing the view of one
- * audience would change or remove blocks that view does not show, by what
- * the person does: a selection running across them (`selection`, before the
- * change), or removing a block that holds them. Such a change is not made:
- * what a view hides is edited from the views showing it. Changes from
- * others, undoing one's own, and the app's own changes to a block (a file
- * replacing its upload) go through.
+ * audience reaches across the edge of a block that view does not show: a
+ * selection running over it, a block joined to it (Delete, Backspace), a
+ * block holding it removed. Such a change is not made: what a view hides is
+ * edited from the views showing it. A change within a hidden block alone
+ * (the app replacing an upload with its file) goes through, as do changes
+ * from others and undoing one's own.
  */
 export const touchesHiddenBlocks = (
   tr: Transaction,
   hiddenIds: Set<string>,
-  selection: { from: number; to: number },
 ) => {
   if (
     !hiddenIds.size ||
@@ -220,19 +208,25 @@ export const touchesHiddenBlocks = (
   ) {
     return false;
   }
-  const after = blocksAmong(tr.doc, hiddenIds);
-  const changed = [...blocksAmong(tr.before, hiddenIds)].filter(
-    ([id, { node }]) => !after.get(id)?.node.eq(node),
-  );
-  if (!changed.length) {
+  const hidden = [...blocksAmong(tr.before, hiddenIds).values()];
+  if (!hidden.length) {
     return false;
   }
-  const idsAfter = allIds(tr.doc);
-  return changed.some(
-    ([, { from, to, ancestorIds }]) =>
-      (selection.from < to && selection.to > from) ||
-      ancestorIds.some((ancestorId) => !idsAfter.has(ancestorId)),
-  );
+  return tr.steps.some((step, index) => {
+    const before = tr.mapping.slice(0, index);
+    let crosses = false;
+    step.getMap().forEach((start, end) => {
+      hidden.forEach((block) => {
+        const from = before.map(block.from, 1);
+        const to = before.map(block.to, -1);
+        // a change reaching into a hidden block from outside it
+        if (start < to && end > from && (start < from || end > to)) {
+          crosses = true;
+        }
+      });
+    });
+    return crosses;
+  });
 };
 
 /** Whether the selection runs across blocks hidden from the view edited. */

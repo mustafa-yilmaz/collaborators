@@ -311,12 +311,7 @@ describe('visibilitiesOfNewBlocks', () => {
 describe('touchesHiddenBlocks', () => {
   const guard = (editor: BlockNoteEditor, hidden: string[]) =>
     editor.onBeforeChange(
-      ({ tr }) =>
-        !touchesHiddenBlocks(
-          tr,
-          new Set(hidden),
-          editor.prosemirrorView.state.selection,
-        ),
+      ({ tr }) => !touchesHiddenBlocks(tr, new Set(hidden)),
     );
 
   const makeThreeBlocks = () => {
@@ -369,6 +364,21 @@ describe('touchesHiddenBlocks', () => {
       'file',
       'b',
     ]);
+  });
+
+  it.each([
+    [[] as string[], ['a', 'b']],
+    [['hidden'], ['a', 'hidden', 'b']],
+  ])('lets Delete join a block unless it is hidden (%j)', (hidden, ids) => {
+    const editor = makeThreeBlocks();
+    const unsubscribe = guard(editor, hidden);
+    editor.setTextCursorPosition('a', 'end');
+    const view = editor.prosemirrorView;
+    view.someProp('handleKeyDown', (handle) =>
+      handle(view, new KeyboardEvent('keydown', { key: 'Delete' })),
+    );
+    unsubscribe();
+    expect(editor.document.map((block) => block.id)).toEqual(ids);
   });
 
   it('lets the blocks of the view be edited', () => {

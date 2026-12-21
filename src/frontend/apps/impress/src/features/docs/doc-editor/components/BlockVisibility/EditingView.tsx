@@ -50,7 +50,6 @@ export const useNewBlocksInEditingView = (
         !touchesHiddenBlocks(
           tr,
           hiddenBlockIds(readVisibilities(ydoc), audience),
-          editor.prosemirrorView?.state.selection ?? { from: 0, to: 0 },
         ),
     );
     const unsubscribe = editor.onChange((_editor, { getChanges }) => {

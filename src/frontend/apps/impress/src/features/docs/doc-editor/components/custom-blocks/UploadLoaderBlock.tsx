@@ -125,12 +125,15 @@ const UploadLoaderBlockComponent = ({
         );
 
         try {
-          editor.updateBlock(block.id, {
-            type: 'uploadLoader',
-            props: {
-              type: 'warning',
-              information,
-            },
+          editor.transact((tr) => {
+            tr.setMeta(APP_CHANGE, true);
+            editor.updateBlock(block.id, {
+              type: 'uploadLoader',
+              props: {
+                type: 'warning',
+                information,
+              },
+            });
           });
           announce(information, 'assertive');
         } catch {

@@ -1,3 +1,6 @@
+import type { Node } from '@tiptap/pm/model';
+import type { Transaction } from '@tiptap/pm/state';
+
 import type { Audience, BlockVisibility } from './visibility';
 
 /** The part of a BlockNote block, and of a change to one, read here. */
@@ -33,9 +36,9 @@ const descendantIds = (block: ChangedBlock, ids = new Set<string>()) => {
  * one audience: that audience alone, since what is added there is for it.
  *
  * Splitting a block in two is not adding one: the half that moves to a new
- * block keeps the visibility of the block it comes from. Split at its very
- * start, a block moves all its text to the new one and is left empty: the
- * text keeps its visibility there, and the empty block is the one added.
+ * block keeps the visibility of the block it comes from (all of its text, if
+ * split at its very start). The visibility of blocks already there never
+ * changes, so undoing an edit gives back what it was.
  */
 export const visibilitiesOfNewBlocks = (
   changes: BlockChange[],
@@ -68,12 +71,40 @@ export const visibilitiesOfNewBlocks = (
     }
     if (split && source.type === 'local' && hasText(block)) {
       result[block.id] = visibilityOf(split.block.id);
-      if (!hasText(split.block)) {
-        result[split.block.id] = audience;
-      }
       return;
     }
     result[block.id] = audience;
   });
   return result;
+};
+
+const blocksAmong = (doc: Node, ids: Set<string>) => {
+  const found = new Map<string, Node>();
+  doc.descendants((node) => {
+    const id = node.attrs.id as unknown;
+    if (typeof id === 'string' && ids.has(id)) {
+      found.set(id, node);
+    }
+  });
+  return found;
+};
+
+/**
+ * Collaborators: whether a change made while editing the view of one
+ * audience would change or remove blocks that view does not show (by a
+ * selection running across them, or removing what holds them). Such a
+ * change is not made: what a view hides is edited from the views showing it.
+ * Changes from others, and undoing one's own, go through.
+ */
+export const touchesHiddenBlocks = (
+  tr: Transaction,
+  hiddenIds: Set<string>,
+) => {
+  if (!hiddenIds.size || !tr.docChanged || tr.getMeta('y-sync$')) {
+    return false;
+  }
+  const after = blocksAmong(tr.doc, hiddenIds);
+  return [...blocksAmong(tr.before, hiddenIds)].some(
+    ([id, node]) => !after.get(id)?.eq(node),
+  );
 };

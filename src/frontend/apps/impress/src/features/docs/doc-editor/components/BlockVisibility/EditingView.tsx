@@ -8,7 +8,7 @@ import { Doc, LinkReach, getDocLinkReach } from '@/docs/doc-management';
 
 import type { DocsBlockNoteEditor } from '../../types';
 
-import { visibilitiesOfNewBlocks } from './newBlocks';
+import { touchesHiddenBlocks, visibilitiesOfNewBlocks } from './newBlocks';
 import {
   useEditingAudience,
   useEditingViewStore,
@@ -16,13 +16,16 @@ import {
 import {
   Audience,
   getBlockVisibility,
+  hiddenBlockIds,
+  readVisibilities,
   setBlockVisibility,
   useBlockVisibilities,
 } from './visibility';
 
 /**
  * Collaborators: while the view of one audience is edited, the blocks added
- * are for that audience alone (see visibilitiesOfNewBlocks).
+ * are for that audience alone (see visibilitiesOfNewBlocks), and the blocks
+ * it does not show are left as they are (see touchesHiddenBlocks).
  */
 export const useNewBlocksInEditingView = (
   editor: DocsBlockNoteEditor,
@@ -35,7 +38,14 @@ export const useNewBlocksInEditingView = (
     if (!audience) {
       return;
     }
-    return editor.onChange((_editor, { getChanges }) => {
+    const unsubscribeBefore = editor.onBeforeChange(
+      ({ tr }) =>
+        !touchesHiddenBlocks(
+          tr,
+          hiddenBlockIds(readVisibilities(ydoc), audience),
+        ),
+    );
+    const unsubscribe = editor.onChange((_editor, { getChanges }) => {
       const chosen = visibilitiesOfNewBlocks(
         getChanges(),
         audience,
@@ -51,6 +61,10 @@ export const useNewBlocksInEditingView = (
         );
       });
     });
+    return () => {
+      unsubscribeBefore();
+      unsubscribe?.();
+    };
   }, [audience, editor, ydoc]);
 };
 

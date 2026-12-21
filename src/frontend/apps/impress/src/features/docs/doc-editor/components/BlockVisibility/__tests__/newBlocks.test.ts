@@ -2,7 +2,7 @@ import { BlockNoteEditor } from '@blocknote/core';
 import { TextSelection } from '@tiptap/pm/state';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { visibilitiesOfNewBlocks } from '../newBlocks';
+import { touchesHiddenBlocks, visibilitiesOfNewBlocks } from '../newBlocks';
 import type { BlockVisibility } from '../visibility';
 
 const editors: BlockNoteEditor[] = [];
@@ -103,24 +103,16 @@ describe('visibilitiesOfNewBlocks', () => {
     expect(chosen).toEqual({ [second.id]: 'everyone' });
   });
 
-  it('gives the view the empty block left by a split at the start', () => {
+  it('keeps the visibility of all the text split at the start', () => {
     const editor = makeEditor();
     const chosen = chosenAfter(editor, () => {
       editor.setTextCursorPosition('shared', 'start');
       pressEnter(editor);
     });
-    const [first, second] = editor.document;
-    const texts = [first, second].map((block) =>
-      (block.content as { text: string }[]).map((item) => item.text).join(''),
-    );
-    // whichever block holds the text keeps its visibility
-    const withText = texts[0] ? first : second;
-    const empty = texts[0] ? second : first;
-    expect(withText.id === 'shared' || chosen[withText.id] === 'everyone').toBe(
+    // no block already there changes visibility, so undo gives it back
+    expect(chosen.shared).toBeUndefined();
+    expect(Object.values(chosen).every((value) => value !== 'public')).toBe(
       true,
-    );
-    expect(empty.id === 'shared' ? chosen.shared : chosen[empty.id]).toBe(
-      'public',
     );
   });
 
@@ -155,5 +147,62 @@ describe('visibilitiesOfNewBlocks', () => {
         () => 'everyone',
       ),
     ).toEqual({ a: 'signed-in' });
+  });
+});
+
+describe('touchesHiddenBlocks', () => {
+  const guard = (editor: BlockNoteEditor, hidden: string[]) =>
+    editor.onBeforeChange(
+      ({ tr }) => !touchesHiddenBlocks(tr, new Set(hidden)),
+    );
+
+  const makeThreeBlocks = () => {
+    const editor = makeEditor();
+    editor.replaceBlocks(editor.document, [
+      { id: 'a', type: 'paragraph', content: 'First' },
+      { id: 'hidden', type: 'paragraph', content: 'Not in this view' },
+      { id: 'b', type: 'paragraph', content: 'Last' },
+    ]);
+    return editor;
+  };
+
+  it('keeps a selection across a hidden block from deleting it', () => {
+    const editor = makeThreeBlocks();
+    const unsubscribe = guard(editor, ['hidden']);
+    editor.setSelection('a', 'b');
+    editor.prosemirrorView.dispatch(
+      editor.prosemirrorView.state.tr.deleteSelection(),
+    );
+    unsubscribe();
+    expect(editor.document.map((block) => block.id)).toEqual([
+      'a',
+      'hidden',
+      'b',
+    ]);
+  });
+
+  it('lets the blocks of the view be edited', () => {
+    const editor = makeThreeBlocks();
+    const unsubscribe = guard(editor, ['hidden']);
+    editor.removeBlocks(['b']);
+    editor.updateBlock('a', { content: 'Changed' });
+    unsubscribe();
+    expect(editor.document.map((block) => block.id)).toEqual(['a', 'hidden']);
+  });
+
+  it('keeps a removed block from taking hidden ones it holds', () => {
+    const editor = makeEditor();
+    editor.replaceBlocks(editor.document, [
+      {
+        id: 'parent',
+        type: 'paragraph',
+        content: 'Shown',
+        children: [{ id: 'hidden', type: 'paragraph', content: 'Hidden' }],
+      },
+    ]);
+    const unsubscribe = guard(editor, ['hidden']);
+    editor.removeBlocks(['parent']);
+    unsubscribe();
+    expect(editor.document[0].id).toBe('parent');
   });
 });

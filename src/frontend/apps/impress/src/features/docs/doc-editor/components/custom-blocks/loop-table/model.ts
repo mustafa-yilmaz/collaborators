@@ -205,6 +205,8 @@ export interface TableLayout {
   expanded: boolean;
   /** Collaborators: the header row can be hidden (its handle, the table menu) */
   showHeader: boolean;
+  /** Collaborators: the lines around and between the cells can be hidden */
+  showBorders: boolean;
   /** All the body cells, under their columns', rows' and own formats */
   cells: CellFormat;
   header: CellFormat;
@@ -515,6 +517,7 @@ export const readTable = (table: Y.Map<unknown>): TableSnapshot => {
         Object.values(summaries).some((kind) => kind !== SummaryKind.NONE),
       expanded: layout?.get('expanded') === true,
       showHeader: layout?.get('showHeader') !== false,
+      showBorders: layout?.get('showBorders') !== false,
       cells: (layout?.get('cells') as CellFormat) ?? {},
       header: (layout?.get('header') as CellFormat) ?? {},
       numbers: (layout?.get('numbers') as CellFormat) ?? {},

@@ -130,6 +130,7 @@ describe('Loop table formats', () => {
       showSummary: false,
       expanded: false,
       showHeader: true,
+      showBorders: true,
       cells: {},
       header: { background: '#f1f1ef' },
       numbers: { align: 'right' },
@@ -157,6 +158,15 @@ describe('Loop table formats', () => {
     expect(readTable(table).layout.showHeader).toBe(false);
     setLayout(table, { showHeader: true });
     expect(readTable(table).layout.showHeader).toBe(true);
+  });
+
+  it('hides the borders and shows them again', () => {
+    const { table } = setup();
+    expect(readTable(table).layout.showBorders).toBe(true);
+    setLayout(table, { showBorders: false });
+    expect(readTable(table).layout.showBorders).toBe(false);
+    setLayout(table, { showBorders: true });
+    expect(readTable(table).layout.showBorders).toBe(true);
   });
 
   it('starts new tables with a gray header row, and only that row', () => {
@@ -205,6 +215,7 @@ describe('Loop table formats', () => {
       showSummary: false,
       expanded: false,
       showHeader: true,
+      showBorders: true,
       cells: {},
       header: {},
       numbers: {},

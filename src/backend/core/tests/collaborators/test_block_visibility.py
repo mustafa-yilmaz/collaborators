@@ -164,6 +164,30 @@ def test_block_visibility_copy_keeps_non_ascii_text_in_order():
     assert xml == source == "<paragraph>Çay é <bold>B</bold> ğ</paragraph>"
 
 
+def test_block_visibility_copy_ends_each_runs_formatting():
+    """
+    Text after a formatted run keeps its own formatting: a table cell with
+    one bold word is not copied all bold.
+    """
+    source = pycrdt.Doc().get("cell", type=pycrdt.Text)
+    source.insert(0, "Bold plain italic")
+    source.format(0, 4, {"bold": True})
+    source.format(11, 17, {"italic": True})
+    target = pycrdt.Doc().get("cell", type=pycrdt.Text)
+
+    block_visibility._copy_text(source, target)
+
+    assert (
+        target.diff()
+        == source.diff()
+        == [
+            ("Bold", {"bold": True}),
+            (" plain ", None),
+            ("italic", {"italic": True}),
+        ]
+    )
+
+
 def test_block_visibility_copy_is_stable():
     """The same page gives the same copy, so pollers rebuild nothing."""
     update = make_page(VISIBILITY)

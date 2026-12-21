@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import type * as Y from 'yjs';
 
 import { APIError, errorCauses, fetchAPI } from '@/api';
 import { Loading, Text } from '@/components';
@@ -10,6 +11,8 @@ import { base64ToYDoc } from '@/docs/doc-management/utils';
 
 import { BlockNoteReader } from '../BlockNoteEditor';
 
+import { pageText } from './pageText';
+import { useKeepReadingPlace } from './useKeepReadingPlace';
 import { useVisibleContentStore } from './useVisibleContentStore';
 import type { Audience } from './visibility';
 
@@ -69,10 +72,22 @@ export const VisibleContentReader = ({
   // a new document only when the content changed, so the reader is not
   // rebuilt for nothing every time it is read again
   const content = data?.content;
-  const ydoc = useMemo(
+  const readDoc = useMemo(
     () => (content !== undefined ? base64ToYDoc(content) : undefined),
     [content],
   );
+  // nor when only its encoding changed: what the page shows is compared, its
+  // blocks, its Loop tables and its settings
+  const shown = useRef<{ ydoc: Y.Doc; text: string } | undefined>(undefined);
+  const text = useMemo(
+    () => (readDoc ? pageText(readDoc) : undefined),
+    [readDoc],
+  );
+  if (readDoc && text !== undefined && shown.current?.text !== text) {
+    shown.current = { ydoc: readDoc, text };
+  }
+  const ydoc = shown.current?.ydoc;
+  useKeepReadingPlace(ydoc);
 
   // access withdrawn while reading (the page made private, say): stop showing
   // what was read before, and ask again what this reader may do with it

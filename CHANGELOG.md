@@ -9,6 +9,8 @@ and this project adheres to
 ### Added
 
 - ✨(collaborators) a short address of its choosing for a page: /page/<name>/
+- 🐛(collaborators) public pages keep their place when read again, and bold stays on the marked characters
+- ✨(frontend) the table menu can hide the borders
 - ✨(frontend) a join button block replaces the fixed button of public links
 - ✨(frontend) a public link opens at the page's cover image, past its header
 - ✨(collaborators) sign up and ask to join a page from its public link

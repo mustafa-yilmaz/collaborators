@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import fetchMock from 'fetch-mock';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -95,6 +101,61 @@ describe('the join button block', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByTestId('join-button')).not.toBeInTheDocument();
+  });
+
+  test('while its place is below the screen, it is also pinned', async () => {
+    let top = 1200;
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(() => ({ top }) as DOMRect);
+    let resized = () => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.stubGlobal('requestAnimationFrame', (callback: () => void) => {
+      callback();
+      return 0; // already run
+    });
+    fetchMock.get(`${API}/users/me/`, 401);
+    setDoc(LinkReach.PUBLIC);
+
+    view();
+
+    expect(await screen.findByTestId('join-button-pinned')).toBeInTheDocument();
+
+    // jumping straight past it (End key) unpins it
+    top = -400;
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    expect(screen.queryByTestId('join-button-pinned')).not.toBeInTheDocument();
+
+    // and back to the top pins it again
+    top = 1200;
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    expect(screen.getByTestId('join-button-pinned')).toBeInTheDocument();
+
+    // and what comes before it growing (an image loading) does too
+    top = 300;
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    expect(screen.queryByTestId('join-button-pinned')).not.toBeInTheDocument();
+    top = 1200;
+    act(() => resized());
+    expect(screen.getByTestId('join-button-pinned')).toBeInTheDocument();
+
+    rect.mockRestore();
+    vi.unstubAllGlobals();
   });
 
   test('on phones, the default text is short', async () => {

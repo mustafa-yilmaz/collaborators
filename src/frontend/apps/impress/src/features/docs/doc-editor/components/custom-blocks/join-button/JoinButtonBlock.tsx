@@ -2,6 +2,8 @@ import { insertOrUpdateBlockForSlashMenu } from '@blocknote/core/extensions';
 import { createReactBlockSpec } from '@blocknote/react';
 import { Button } from '@gouvfr-lasuite/ui-components';
 import { TFunction } from 'i18next';
+import { ReactNode, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { css } from 'styled-components';
 
@@ -24,6 +26,105 @@ const JUSTIFY: Record<JoinButtonAlignment, string> = {
   left: 'flex-start',
   center: 'center',
   right: 'flex-end',
+};
+
+/**
+ * The button where the page places it and, while that place is still below
+ * the screen, also pinned at the bottom of the screen: whatever comes before
+ * it (a large image, on a phone), readers see it as soon as the page opens.
+ */
+const JoinButtonReader = ({
+  href,
+  alignment,
+  children,
+}: {
+  href: string;
+  alignment: JoinButtonAlignment;
+  children: ReactNode;
+}) => {
+  const placeRef = useRef<HTMLDivElement>(null);
+  const [below, setBelow] = useState(false);
+
+  useEffect(() => {
+    const place = placeRef.current;
+    if (!place) {
+      return;
+    }
+    // measured on every scroll (of the page or of a panel holding it) and
+    // resize: an observer of intersections misses a jump over the button
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setBelow(place.getBoundingClientRect().top > window.innerHeight);
+    };
+    const schedule = () => {
+      if (!frame) {
+        frame = requestAnimationFrame(update);
+      }
+    };
+    update();
+    window.addEventListener('scroll', schedule, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener('resize', schedule, { passive: true });
+    // and when what comes before it grows (an image loading, new content)
+    const layout =
+      typeof ResizeObserver === 'undefined'
+        ? undefined
+        : new ResizeObserver(schedule);
+    layout?.observe(place.closest('.bn-editor') ?? document.body);
+    layout?.observe(document.body);
+    return () => {
+      layout?.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule, { capture: true });
+      window.removeEventListener('resize', schedule);
+    };
+  }, []);
+
+  const link = (
+    <a href={href} style={{ textDecoration: 'none' }}>
+      {children}
+    </a>
+  );
+
+  return (
+    <>
+      <Box
+        ref={placeRef}
+        $width="100%"
+        $direction="row"
+        $css={`justify-content: ${JUSTIFY[alignment]};`}
+      >
+        {link}
+      </Box>
+      {below &&
+        createPortal(
+          <Box
+            data-testid="join-button-pinned"
+            $direction="row"
+            $css={css`
+              position: fixed;
+              left: 0;
+              right: 0;
+              bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+              justify-content: center;
+              pointer-events: none;
+              z-index: 1000;
+              & > a {
+                pointer-events: auto;
+                border-radius: 8px;
+                box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+              }
+            `}
+          >
+            {link}
+          </Box>,
+          document.body,
+        )}
+    </>
+  );
 };
 
 interface JoinButtonViewProps {
@@ -91,18 +192,12 @@ export const JoinButtonView = ({
       return null;
     }
     return (
-      <Box
-        $width="100%"
-        $direction="row"
-        $css={`justify-content: ${JUSTIFY[alignment]};`}
+      <JoinButtonReader
+        href={appUrl(joinPageUrl(doc.id), config)}
+        alignment={alignment}
       >
-        <a
-          href={appUrl(joinPageUrl(doc.id), config)}
-          style={{ textDecoration: 'none' }}
-        >
-          {button}
-        </a>
-      </Box>
+        {button}
+      </JoinButtonReader>
     );
   }
 

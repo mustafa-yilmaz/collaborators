@@ -32,6 +32,8 @@ and this project adheres to
 - 🔥(frontend) logos: the coverflow display is removed, saved ones scroll
 - 💄(frontend) logos: small, square and round logos as big as the others
 - 💄(frontend) logos: square and round logos grow more, closer to wide ones
+- 🐛(frontend) logos: the strip no longer jumps back when a badge shows
+- 💄(frontend) logos: a badge as wide as the name on one line, up to 440px
 - ✨(collaborators) each block shown to everyone, the public link or signed-in
 - ✨(frontend) edit the public link view or the signed-in view of a page apart
 - 💄(frontend) editing views in a tab bar under the Editing button, signed-in view first

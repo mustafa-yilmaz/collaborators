@@ -144,9 +144,17 @@ export const LogoBadge = ({ controls }: { controls: BadgeControls }) => {
     place();
     window.addEventListener('scroll', place, true);
     window.addEventListener('resize', place);
+    // placed again once its logo has loaded and it has its full size, so
+    // that it never comes over the logo it is of
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null;
+    if (badge.current) {
+      observer?.observe(badge.current);
+    }
     return () => {
       window.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', place);
+      observer?.disconnect();
     };
   }, [shown, hide]);
 
@@ -196,7 +204,11 @@ export const LogoBadge = ({ controls }: { controls: BadgeControls }) => {
         zIndex: 2000,
         top: position?.top ?? -9999,
         left: position?.left ?? -9999,
-        width: 'min(300px, calc(100vw - 16px))',
+        // as wide as the name on one line, between 300 and 440 pixels:
+        // the logo and the introduction take the width they are given
+        width: 'max-content',
+        minWidth: 'min(300px, calc(100vw - 16px))',
+        maxWidth: 'min(440px, calc(100vw - 16px))',
         boxSizing: 'border-box',
         padding: '12px 14px',
         background: 'var(--c--contextuals--background--surface--primary, #fff)',
@@ -220,6 +232,7 @@ export const LogoBadge = ({ controls }: { controls: BadgeControls }) => {
           padding: 12,
           marginBottom: 10,
           boxSizing: 'border-box',
+          contain: 'inline-size',
           borderRadius: 8,
           background:
             'var(--c--contextuals--background--surface--secondary, #f6f6f6)',
@@ -238,6 +251,7 @@ export const LogoBadge = ({ controls }: { controls: BadgeControls }) => {
             color:
               'var(--c--contextuals--content--semantic--neutral--secondary)',
             whiteSpace: 'pre-line',
+            contain: 'inline-size',
           }}
         >
           {logo.about}

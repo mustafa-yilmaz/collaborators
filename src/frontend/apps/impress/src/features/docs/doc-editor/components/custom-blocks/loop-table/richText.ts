@@ -429,3 +429,48 @@ export const runStyle = (marks?: RichMarks): CSSProperties | undefined => {
     fontFamily: marks.code ? 'monospace' : undefined,
   };
 };
+
+// -- Addresses typed as plain text
+
+const ADDRESS =
+  /(https?:\/\/[^\s<>"]+|www\.[^\s<>"]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/gi;
+// punctuation ending a sentence, not the address
+const TRAILING = /[.,;:!?)\]}'"]+$/;
+
+export interface TextPiece {
+  text: string;
+  /** set when the piece is a web or e-mail address */
+  href?: string;
+}
+
+/**
+ * Plain text cut around the web and e-mail addresses it holds, so that an
+ * address typed or pasted in a cell opens without being made a link first.
+ */
+export const autoLinks = (text: string): TextPiece[] => {
+  const pieces: TextPiece[] = [];
+  let last = 0;
+  for (const match of text.matchAll(ADDRESS)) {
+    const start = match.index ?? 0;
+    const address = match[0].replace(TRAILING, '');
+    if (!address) {
+      continue;
+    }
+    const href =
+      address.includes('@') && !/^(https?:|www\.)/i.test(address)
+        ? `mailto:${address}`
+        : safeLink(/^www\./i.test(address) ? `https://${address}` : address);
+    if (!href) {
+      continue;
+    }
+    if (start > last) {
+      pieces.push({ text: text.slice(last, start) });
+    }
+    pieces.push({ text: address, href });
+    last = start + address.length;
+  }
+  if (last < text.length) {
+    pieces.push({ text: text.slice(last) });
+  }
+  return pieces;
+};

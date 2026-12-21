@@ -31,9 +31,7 @@ import {
   useDocStore,
   useTrans,
 } from '@/docs/doc-management';
-import { useAuth } from '@/features/auth';
 import LeftPanelIcon from '@/features/left-panel/assets/left-panel.svg';
-import { joinPageUrl } from '@/features/page-signups/api';
 import { useDate } from '@/hooks/useDate';
 import { useResponsiveStore } from '@/stores';
 
@@ -479,7 +477,6 @@ export const WikiView = ({
   };
   const { data: wiki, isLoading } = useWiki(slug);
   const { data: config } = useConfig();
-  const { authenticated } = useAuth();
   const pageIds = useMemo(
     () =>
       new Set(
@@ -629,36 +626,6 @@ export const WikiView = ({
                   icon={<Icon iconName="edit" $size="18px" $color="inherit" />}
                 >
                   {t('Edit', { description: 'Open a wiki page in the editor' })}
-                </Button>
-              </StyledLink>
-            )}
-            {/* Collaborators: signed out, a way to sign up and join the
-                page (live wikis only: a fixed version's pages aren't public) */}
-            {!wiki.can_edit && !authenticated && !wiki.released_at && (
-              <StyledLink
-                href={appUrl(joinPageUrl(currentId), config)}
-                data-testid="wiki-public-join"
-              >
-                <Button
-                  size="small"
-                  variant="secondary"
-                  icon={
-                    <Icon iconName="person_add" $size="18px" $color="inherit" />
-                  }
-                  aria-label={t('Sign up or sign in to join', {
-                    description:
-                      'Button on a public page, signed out, to join the page on Collaborators',
-                  })}
-                >
-                  {isDesktop
-                    ? t('Sign up or sign in to join', {
-                        description:
-                          'Button on a public page, signed out, to join the page on Collaborators',
-                      })
-                    : t('Join', {
-                        description:
-                          'Short label of the button joining a public page, on phones',
-                      })}
                 </Button>
               </StyledLink>
             )}

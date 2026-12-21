@@ -8,6 +8,7 @@ and this project adheres to
 
 ### Added
 
+- ✨(frontend) a join button block replaces the fixed button of public links
 - ✨(collaborators) sign up and ask to join a page from its public link
 - ✨(frontend) a logos block: logos scrolling slowly, or standing in rows
 - ✨(frontend) logos also in two opposite rows, or rotating in place

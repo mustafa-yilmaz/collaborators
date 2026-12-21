@@ -26,6 +26,7 @@ import {
   startRotation,
   staticColumns,
 } from './model';
+import { useLogoScale } from './useLogoScale';
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
@@ -64,7 +65,12 @@ const logoCss = (size: LogoSize, grayscale: boolean) => {
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    height: clamp(${phone}px, ${(wide / 8).toFixed(1)}vw, ${wide}px);
+    /* square and round logos a little taller, to look as big as wide ones
+       (--logo-scale, see logoScale) */
+    height: calc(
+      clamp(${phone}px, ${(wide / 8).toFixed(1)}vw, ${wide}px) *
+        var(--logo-scale, 1)
+    );
 
     img {
       display: block;
@@ -152,8 +158,14 @@ const LogoItem = ({
         },
       }
     : {};
+  const shape = useLogoScale(logo.src);
+  const scaleStyle = {
+    '--logo-scale': String(shape.scale),
+  } as React.CSSProperties;
   const image = (
     <img
+      ref={shape.ref}
+      onLoad={shape.onLoad}
       src={logo.src}
       alt={hidden ? '' : logo.name}
       title={(!withBadge && logo.name) || undefined}
@@ -174,6 +186,7 @@ const LogoItem = ({
         aria-hidden={hidden || undefined}
         aria-description={(!hidden && logo.about) || undefined}
         $css={logoCss(size, grayscale)}
+        style={scaleStyle}
         data-testid="logos-item"
         {...badgeProps}
       >
@@ -189,6 +202,7 @@ const LogoItem = ({
       // reached by Tab when it has a badge to show
       tabIndex={withBadge && !hidden ? 0 : undefined}
       $css={logoCss(size, grayscale)}
+      style={scaleStyle}
       data-testid="logos-item"
       {...badgeProps}
     >

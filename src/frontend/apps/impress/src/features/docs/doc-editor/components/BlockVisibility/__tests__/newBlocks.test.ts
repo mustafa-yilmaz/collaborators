@@ -154,6 +154,32 @@ describe('visibilitiesOfNewBlocks', () => {
     pasted.forEach((block) => expect(chosen[block.id]).toBe('public'));
   });
 
+  it('keeps the visibility of a mention split from a block', () => {
+    const mention = { type: 'mention', props: { userId: 'u1' } };
+    expect(
+      visibilitiesOfNewBlocks(
+        [
+          {
+            type: 'update',
+            block: { id: 'shared', content: [{ type: 'text', text: 'Hi ' }] },
+            prevBlock: {
+              id: 'shared',
+              content: [{ type: 'text', text: 'Hi ' }, mention],
+            },
+            source: { type: 'local' },
+          },
+          {
+            type: 'insert',
+            block: { id: 'new', content: [mention] },
+            source: { type: 'local' },
+          },
+        ],
+        'public',
+        () => 'everyone',
+      ),
+    ).toEqual({ new: 'everyone' });
+  });
+
   it('leaves undone and others’ changes alone', () => {
     expect(
       visibilitiesOfNewBlocks(

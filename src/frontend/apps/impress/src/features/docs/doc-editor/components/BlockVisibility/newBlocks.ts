@@ -21,32 +21,45 @@ export interface BlockChange {
 const OWN_SOURCES = ['local', 'paste', 'drop'];
 
 interface InlineItem {
+  type?: string;
   text?: string;
   content?: InlineItem[];
 }
 
-/** A block's own text (not its children's). */
-const textOf = (block?: ChangedBlock): string =>
-  Array.isArray(block?.content)
-    ? (block.content as InlineItem[])
-        .map((item) =>
-          typeof item.text === 'string'
-            ? item.text
-            : textOf({ id: '', content: item.content }),
-        )
-        .join('')
-    : '';
+/**
+ * A block's own content (not its children's), one piece per character of
+ * text and one per other inline item (a mention, a page link, a formula).
+ */
+const piecesOf = (block?: ChangedBlock): string[] => {
+  const pieces = (items: InlineItem[]): string[] =>
+    items.flatMap((item) =>
+      typeof item.text === 'string'
+        ? [...item.text].map((char) => `t${char}`)
+        : Array.isArray(item.content)
+          ? pieces(item.content)
+          : [`n${JSON.stringify(item)}`],
+    );
+  return Array.isArray(block?.content)
+    ? pieces(block.content as InlineItem[])
+    : [];
+};
 
-/** The text an edit moved out of the end of a block, if it did. */
-const movedText = ({ block, prevBlock }: BlockChange) => {
-  const before = textOf(prevBlock);
-  const after = textOf(block);
+/** What an edit moved out of the end of a block, if it did. */
+const movedPieces = ({ block, prevBlock }: BlockChange) => {
+  const before = piecesOf(prevBlock);
+  const after = piecesOf(block);
   let kept = 0;
   while (kept < before.length && before[kept] === after[kept]) {
     kept += 1;
   }
   return before.slice(kept);
 };
+
+const endsWith = (pieces: string[], end: string[]) =>
+  pieces.length >= end.length &&
+  end.every(
+    (piece, index) => pieces[pieces.length - end.length + index] === piece,
+  );
 
 const descendantIds = (block: ChangedBlock, ids = new Set<string>()) => {
   block.children?.forEach((child) => {
@@ -86,7 +99,10 @@ export const visibilitiesOfNewBlocks = (
   // text after the split ends the last block added
   const splits = own
     .filter((change) => change.type === 'update')
-    .map((change) => ({ blockId: change.block.id, moved: movedText(change) }))
+    .map((change) => ({
+      blockId: change.block.id,
+      moved: movedPieces(change),
+    }))
     .filter(({ moved }) => moved.length > 0);
 
   const result: Record<string, BlockVisibility> = {};
@@ -97,7 +113,7 @@ export const visibilitiesOfNewBlocks = (
   splits.forEach(({ blockId, moved }) => {
     const holder = [...outermost]
       .reverse()
-      .find(({ block }) => textOf(block).endsWith(moved));
+      .find(({ block }) => endsWith(piecesOf(block), moved));
     if (holder) {
       result[holder.block.id] = visibilityOf(blockId);
     }

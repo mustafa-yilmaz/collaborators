@@ -6,6 +6,9 @@ and this project adheres to
 
 ## [Unreleased]
 
+- ✨(backend) link previews and search engines read a public page’s title, cover image and text
+- ♿️(frontend) an image’s file name is no longer read out as its description
+
 - ✨(frontend) image blocks can link to the page’s sign-up / sign-in screen or an address
 - ✨(frontend) the sign-up / sign-in screen sends members straight to the page
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { JOIN_PAGE_LINK, imageLinkTarget } from '../model';
+import { JOIN_PAGE_LINK, imageDescription, imageLinkTarget } from '../model';
 
 describe('imageLinkTarget', () => {
   test('no link', () => {
@@ -35,5 +35,18 @@ describe('imageLinkTarget', () => {
     expect(imageLinkTarget('javascript:alert(1)', 'p-1')).toBeNull();
     expect(imageLinkTarget('data:text/html,x', 'p-1')).toBeNull();
     expect(imageLinkTarget('not a link', 'p-1')).toBeNull();
+  });
+});
+
+describe('imageDescription', () => {
+  test('a file name is no description', () => {
+    expect(imageDescription('Your paragraph text.png', '')).toBe('');
+    expect(imageDescription('Cover.JPG', 'The 2027 calls')).toBe(
+      'The 2027 calls',
+    );
+    expect(imageDescription('Europe’s Rail 2027 calls', 'x')).toBe(
+      'Europe’s Rail 2027 calls',
+    );
+    expect(imageDescription(undefined, undefined)).toBe('');
   });
 });

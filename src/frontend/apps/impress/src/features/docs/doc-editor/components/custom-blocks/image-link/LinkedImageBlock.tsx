@@ -10,7 +10,7 @@ import { useConfig } from '@/core';
 import { useDocStore } from '@/features/docs/doc-management/stores/useDocStore';
 import { appUrl } from '@/features/publishing/utils';
 
-import { imageLinkTarget } from './model';
+import { imageDescription, imageLinkTarget } from './model';
 
 const imageConfig = createImageBlockConfig({});
 
@@ -30,7 +30,22 @@ export const linkedImageConfig = {
 
 type ImageRenderProps = ComponentProps<typeof ImageBlock>;
 
-const LinkedImage = (props: ImageRenderProps) => {
+const LinkedImage = (given: ImageRenderProps) => {
+  // the image's description, not its file's name, for screen readers
+  // (BlockNote reads the alternative text from `name`)
+  const props = {
+    ...given,
+    block: {
+      ...given.block,
+      props: {
+        ...given.block.props,
+        name: imageDescription(
+          given.block.props.name,
+          given.block.props.caption,
+        ),
+      },
+    },
+  } as ImageRenderProps;
   const { data: config } = useConfig();
   const doc = useDocStore((state) => state.currentDoc);
   const link = (props.block.props as { link?: string }).link;
@@ -46,7 +61,7 @@ const LinkedImage = (props: ImageRenderProps) => {
       className="bn-image-link"
       href={href}
       data-testid="image-link"
-      aria-label={props.block.props.name || undefined}
+      aria-label={props.block.props.name || href}
       {...(target.external
         ? { target: '_blank', rel: 'noopener noreferrer' }
         : {})}

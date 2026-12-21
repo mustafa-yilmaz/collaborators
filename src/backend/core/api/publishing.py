@@ -22,15 +22,17 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import transaction
 from django.db.models import Q
+from django.http import HttpResponse
 from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
+from django.views import View
 
 import rest_framework as drf
 from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 
-from core import block_visibility, choices, models
+from core import block_visibility, choices, link_preview, models
 from core.api import permissions
 from core.api.filters import remove_accents
 from core.services.yhub_services import YHubError, YHubService
@@ -371,6 +373,25 @@ class PageAddressView(APIView):
         if document is None:
             raise drf.exceptions.NotFound()
         return drf.response.Response({"id": str(document.pk)})
+
+
+class PageLinkPreviewView(View):
+    """
+    GET /link-preview/page/<address>/ — the page at /page/<address>/ as link
+    previews and search engines read it (see core.link_preview). The router
+    sends their robots here.
+    """
+
+    def get(self, request, address):
+        """A small HTML page: title, cover image and text of a public page."""
+        html = link_preview.render(
+            link_preview.find_page(address),
+            f"https://{request.get_host()}",
+            f"/page/{address}/",
+        )
+        response = HttpResponse(html, content_type="text/html; charset=utf-8")
+        response["Cache-Control"] = "public, max-age=300"
+        return response
 
 
 # -- Spaces published as wikis

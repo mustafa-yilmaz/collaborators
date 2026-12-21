@@ -6,6 +6,7 @@ import {
 } from '@blocknote/core';
 
 import { CalloutBlock } from './Callout';
+import { ContactCardsBlock } from './ContactCards';
 import { InterlinkingLinkInline } from './InterlinkingLinkInline';
 import { JoinButtonBlock } from './JoinButton';
 import { LogosBlock } from './Logos';
@@ -22,6 +23,7 @@ export const docsBlockNoteSchema = withPageBreak(
     blockSpecs: {
       ...defaultBlockSpecs,
       callout: CalloutBlock(),
+      contactCards: ContactCardsBlock(),
       joinButton: JoinButtonBlock(),
       logos: LogosBlock(),
       loopTable: LoopTableBlock(),

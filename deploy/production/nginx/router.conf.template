@@ -6,10 +6,21 @@
 # guide pages, and what is published (pages, spaces and wikis, which tell
 # themselves when they may not be indexed); nothing else. An empty value
 # sends no header.
-map $uri $collaborators_robots {
+# (on the address asked for: a page's link preview is answered from /api/)
+map $request_uri $collaborators_robots {
     default "noindex, nofollow";
-    "~^/(home/?)?$" "";
+    "~^/(home/?)?(\?.*)?$" "";
     "~^/(page|space|wiki|legal-notice|privacy|accessibility|guide)/" "";
+}
+
+# Collaborators: robots making link previews (LinkedIn, WhatsApp, Slack,
+# Teams, e-mail clients...) and search engines don't run the app's
+# JavaScript: on a page's address they get its title, cover image and text
+# from the backend instead (core/link_preview.py). In-app browsers (FBAN,
+# LinkedInApp...) are people: they get the app.
+map $http_user_agent $collaborators_preview_robot {
+    default 0;
+    "~*(facebookexternalhit|facebookcatalog|LinkedInBot|WhatsApp|Twitterbot|Slackbot|TelegramBot|Discordbot|SkypeUriPreview|MicrosoftPreview|Iframely|Embedly|redditbot|Pinterestbot|vkShare|Mastodon|Bluesky|Googlebot|Google-InspectionTool|bingbot|Applebot|DuckDuckBot|YandexBot|Baiduspider|Qwantbot|Yahoo! Slurp)" 1;
 }
 
 upstream docs_backend {
@@ -60,6 +71,14 @@ server {
     }
 
     location / {
+        try_files $uri @proxy_to_docs_frontend;
+    }
+
+    # Collaborators: a page, for the robots above (see the map)
+    location ~ "^/page/(?<preview_page>[A-Za-z0-9-]+)/?$" {
+        if ($collaborators_preview_robot) {
+            rewrite ^ /api/v1.0/link-preview/page/$preview_page/ last;
+        }
         try_files $uri @proxy_to_docs_frontend;
     }
 

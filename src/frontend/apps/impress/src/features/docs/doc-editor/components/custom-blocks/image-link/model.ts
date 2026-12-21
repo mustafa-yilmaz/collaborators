@@ -50,3 +50,19 @@ export const imageLinkTarget = (
     return null;
   }
 };
+
+const FILE_NAME = /.+\.(png|jpe?g|gif|webp|svg|avif|bmp|tiff?)$/i;
+
+/**
+ * What an image shows, for screen readers: its name, unless that is only
+ * the name of its file ("Your paragraph text.png" says nothing), else its
+ * caption, else nothing (the image is then decorative). The same rule as the
+ * backend's link previews (core.link_preview.image_description).
+ */
+export const imageDescription = (name?: string, caption?: string) => {
+  const shown = (name ?? '').trim();
+  if (shown && !FILE_NAME.test(shown)) {
+    return shown;
+  }
+  return (caption ?? '').trim();
+};

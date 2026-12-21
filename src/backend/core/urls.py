@@ -339,6 +339,10 @@ urlpatterns = [
                     publishing.SpaceWikiReleaseView.as_view(),
                 ),
                 path(
+                    "link-preview/page/<slug:address>/",
+                    publishing.PageLinkPreviewView.as_view(),
+                ),
+                path(
                     "page-addresses/<slug:address>/",
                     publishing.PageAddressView.as_view(),
                 ),

@@ -212,7 +212,9 @@ describe('the join button block', () => {
     view(true, onChange);
 
     expect(
-      await screen.findByText('The image at the top of the page'),
+      await screen.findByText(
+        'None chosen: the sign up / sign in page shows the page’s first image',
+      ),
     ).toBeInTheDocument();
     fireEvent.change(
       screen.getByRole('textbox', { name: 'Address of the picture' }),
